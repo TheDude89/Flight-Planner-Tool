@@ -1,0 +1,10 @@
+FLIGHT PLANNER - INSTALL ON A COMPUTER
+
+1. Double-click "Install Flight Planner.cmd".
+2. A Flight Planner icon appears on the desktop and in the Start menu.
+3. Open it once while online. After that it also works offline.
+
+Updates are automatic: every change to the planner reaches this computer the next time Flight Planner is opened. Nothing needs reinstalling.
+
+The planner opens in its own window using Microsoft Edge (or Chrome if Edge is missing).
+To remove it, double-click "Uninstall Flight Planner.cmd".
