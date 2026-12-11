@@ -151,6 +151,10 @@ tr.chg td:last-child{color:var(--amb)}
 @media(max-width:600px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:7px 5px}.fig{min-height:340px}.verdict b{font-size:19px}}
 
 /* ---- polish pass ---- */
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.mbtn{font:600 14px 'Space Grotesk',sans-serif;background:var(--co);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:42px;cursor:pointer;white-space:nowrap}
+.mbtn:disabled{opacity:.6;cursor:wait}
+
 .chips input{flex:none}
 .wc.ok{background:light-dark(#d9f2e3,#0f3a24);color:light-dark(#0b5a2e,#7fe0a8)}.wc.fence{background:light-dark(#fdebc8,#3d2a08);color:light-dark(#7a4300,#ffc56b)}.wc.no{background:light-dark(#fbd3d6,#43101a);color:light-dark(#8c0013,#ff8a96)}
 
@@ -278,7 +282,9 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <div id="wLad" class="lad" aria-live="polite"></div>
       <div class="wstep"><b>1 · METAR</b><span>Is it worth flying today?</span></div>
       <div class="grp">
-        <div class="full"><label for="metar">Paste a METAR (optional)</label><textarea id="metar" rows="2" placeholder="e.g. KMAN 101553Z 31008G15KT 10SM OVC045 M01/M06 A3012" style="width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;resize:vertical"></textarea><div class="hint" id="metarOut">From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.</div></div>
+        <div class="full mrow"><div><label for="stn">Airport</label><select id="stn"><option value="KMAN">KMAN Nampa</option><option value="KEUL">KEUL Caldwell</option><option value="KBOI">KBOI Boise</option></select></div><button type="button" id="getMetar" class="mbtn">Get latest METAR</button></div>
+        <div class="full hint" id="mStat" aria-live="polite"></div>
+        <div class="full"><label for="metar">METAR (fills in automatically, or paste one)</label><textarea id="metar" rows="2" placeholder="e.g. KMAN 101553Z 31008G15KT 10SM OVC045 M01/M06 A3012" style="width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;resize:vertical"></textarea><div class="hint" id="metarOut">From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.</div></div>
         <div><label for="wind">Wind at flight height (mph)</label><input type="number" id="wind" min="0" step="1"></div>
         <div><label for="gust">Gusts (mph)</label><input type="number" id="gust" min="0" step="1"></div>
         <div><label for="wdir">Wind from</label><select id="wdir"><option value="">Calm</option><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></div>
@@ -342,8 +348,8 @@ const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
 const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
-const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
-const F=Object.keys(D),TXT=['kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
+const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
+const F=Object.keys(D),TXT=['stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
 const $=id=>document.getElementById(id);
 let mode='auto';
 function setVals(o){F.forEach(k=>{const e=$(k);if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]})}
@@ -707,7 +713,7 @@ function render(){
   ['mAuto','mPho','mLid'].forEach((id,i)=>$(id).setAttribute('aria-pressed',mode===['auto','photo','lidar'][i]));
   const cr=I.corr;document.querySelectorAll('.aOnly').forEach(e=>e.hidden=cr);document.querySelectorAll('.cOnly').forEach(e=>e.hidden=!cr);
   $('reliefLbl').textContent=I.terrain==='piles'?'Tallest pile (ft)':I.terrain==='pit'?'Pit depth (ft)':'Elevation change (ft)';
-  {const o=$('metarOut'),m=I.met;if(!m)o.textContent='From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.';else if(!m.ok)o.textContent='Couldn\'t read that METAR. Check it was pasted whole.';else{const sk={clear:'clear',thin:'thin cloud or haze',partly:'partly cloudy',over:'overcast',heavy:'heavy overcast',smoke:'smoke'};o.textContent=`Read: ${m.stn||'station'}${m.at?' at '+clk(m.at):''}${m.age!=null?` (${m.age<90?Math.max(0,Math.round(m.age))+' min':Math.round(m.age/60)+' hr'} old)`:''}${m.wind!=null?(m.sfc<1?' · wind calm':` · wind ${m.dirDeg!=null?m.dirDeg+'°':'variable'} ${n0(m.sfc)} mph${m.sfcG?' gusting '+n0(m.sfcG):''}`):''}${m.temp!=null?` · ${m.temp} °F`:''}${m.sky?' · '+sk[m.sky]:''}${m.ceil!=null?` · ceiling ${n0(m.ceil)} ft`:''}${m.vis!=null?` · visibility ${m.vis} SM`:''}${m.precip?' · precipitation':''}. Filled in the sky, wind, gusts, direction, temperature and precipitation boxes; change any box to override it${I.gWind!=null||I.gGust!=null||I.gTemp!=null?'. Your Kestrel readings override wind and temperature':''}.`}}
+  {const o=$('metarOut'),m=I.met;if(!m)o.textContent='Tap Get latest METAR, or paste one from aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.';else if(!m.ok)o.textContent='Couldn\'t read that METAR. Check it was pasted whole.';else{const sk={clear:'clear',thin:'thin cloud or haze',partly:'partly cloudy',over:'overcast',heavy:'heavy overcast',smoke:'smoke'};o.textContent=`Read: ${m.stn||'station'}${m.at?' at '+clk(m.at):''}${m.age!=null?` (${m.age<90?Math.max(0,Math.round(m.age))+' min':Math.round(m.age/60)+' hr'} old)`:''}${m.wind!=null?(m.sfc<1?' · wind calm':` · wind ${m.dirDeg!=null?m.dirDeg+'°':'variable'} ${n0(m.sfc)} mph${m.sfcG?' gusting '+n0(m.sfcG):''}`):''}${m.temp!=null?` · ${m.temp} °F`:''}${m.sky?' · '+sk[m.sky]:''}${m.ceil!=null?` · ceiling ${n0(m.ceil)} ft`:''}${m.vis!=null?` · visibility ${m.vis} SM`:''}${m.precip?' · precipitation':''}. Filled in the sky, wind, gusts, direction, temperature and precipitation boxes; change any box to override it${I.gWind!=null||I.gGust!=null||I.gTemp!=null?'. Your Kestrel readings override wind and temperature':''}.`}}
   $('tsWrap').hidden=!!I.tf;
   const ph=plan(I,'photo'),ld=plan(I,'lidar');
   const usePhoto=ph.grade<=3||ph.grade<=ld.grade;recMode=usePhoto?'photo':'lidar';
@@ -741,7 +747,7 @@ function render(){
   {const GN2=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GC=['','#0a5c2f','#0b7a3e','#1240e0','#b25e00','#e0531a','#d0021b'];
    const H=n0(I.hAbove),kfx=hf(I.hAbove,6),wc=p.gw>25||p.wm>20?['no','Too windy']:p.wm>=15||p.gw>20?['fence','On the fence']:['ok','Wind OK'];
    const lvl=p.dsrc?3:(I.gWind!=null||I.gGust!=null)?2:1,f=v=>v==null?'–':n0(v);
-   const met=I.met&&I.met.ok?`${I.met.stn||'METAR'}: ${f(I.met.wind)} gusting ${f(I.met.gust!=null?I.met.gust:I.met.wind)} mph at ${H} ft`:I.wxToday?`Wind boxes: ${f(I.wind)} gusting ${f(I.gust)} mph`:'Not pasted yet, using a light-wind default';
+   const met=I.met&&I.met.ok?`${I.met.stn||'METAR'}: ${f(I.met.wind)} mph at ${H} ft, ${I.met.gust!=null&&I.met.gust>I.met.wind?'gusting '+f(I.met.gust):'no gust reported'}`:I.wxToday?`Wind boxes: ${f(I.wind)} gusting ${f(I.gust)} mph`:'Not pasted yet, using a light-wind default';
    const kes=I.gWind!=null||I.gGust!=null?`${f(I.gWind!=null?I.gWind*kfx:null)} gusting ${f(I.gGust!=null?I.gGust*kfx:null)} mph at ${H} ft`:'No reading';
    const dro=p.dsrc?`${f(I.dWind)} gusting ${f(I.dGust)} mph`:'No reading';
    $('wLad').innerHTML=[[1,'METAR',met],[2,'Kestrel',kes],[3,'Drone',dro]].map(r=>`<div class="${r[0]===lvl?'use':''}"><b>${r[1]}</b><span>${r[2]}</span><em>${r[0]===lvl?'in use':r[0]>lvl?'':'overridden'}</em></div>`).join('')+`<div class="use" style="grid-template-columns:1fr auto"><span>At ${H} ft: <b>${n0(p.wm)} mph, gusts ${n0(p.gw)}</b></span><span class="wc ${wc[0]}">${wc[1]}</span></div>`;
@@ -768,6 +774,17 @@ $('terrain').addEventListener('input',()=>{if($('terrain').value!=='corridor')$(
 $('tier').addEventListener('input',()=>{$('hAbove').value=$('tier').value==='max'?150:200;render()});
 $('mAuto').onclick=()=>{mode='auto';render()};$('mPho').onclick=()=>{mode='photo';render()};$('mLid').onclick=()=>{mode='lidar';render()};
 $('now').onclick=()=>{$('day').value=today();$('time').value=nowT();render()};
+$('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabled=true;b.textContent='Getting…';$('mStat').textContent='';
+  try{const r=await fetch(`https://api.weather.gov/stations/${st}/observations/latest?require_qc=false`,{headers:{Accept:'application/geo+json'},cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json(),pr=j&&j.properties||{},raw=String(pr.rawMessage||'').trim();
+    if(!raw)throw new Error('no raw report');
+    $('day').value=today();$('time').value=nowT();
+    $('metar').value=raw;$('metar').dispatchEvent(new Event('input',{bubbles:true}));
+    const obs=pr.timestamp?new Date(pr.timestamp):null;
+    $('mStat').textContent=`Updated at ${clk(new Date())} from the National Weather Service. ${st} report from ${obs?clk(obs):'unknown time'}. Date and start time set to now.`}
+  catch(e){$('mStat').textContent=`Couldn't get the latest METAR${/claude/.test(location.hostname)?' here (the Claude link blocks outside connections; use the installed app)':' (no signal, or the weather service didn\'t answer)'}. Paste one instead.`}
+  finally{b.disabled=false;b.textContent='Get latest METAR'}};
 {let armT=null;const cb=$('clearAll');
  cb.onclick=()=>{if(!cb.classList.contains('arm')){cb.classList.add('arm');cb.textContent='Tap again to clear everything';armT=setTimeout(()=>{cb.classList.remove('arm');cb.textContent='Clear all and start a new flight'},4000);return}
   clearTimeout(armT);try{localStorage.removeItem('fsp4')}catch(e){}
