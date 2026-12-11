@@ -1,0 +1,802 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1e4f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flight Planner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>html,body{margin:0}</style>
+</head><body>
+
+<title>Flight Settings Planner</title>
+
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a simple field card for a drone survey crew, used year-round
+   IDEA a mission card: fill in the left, fly what the right says
+   PICTURE live site cross-section: flight lines to scale, coverage to the ground, sun angle gauge
+   COLOUR white ground, black ink, cobalt #1240e0 strip and marks, pale #eef2ff zones, earth tan ground, amber camera callout, red stops, green passes
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT laptop: cobalt strip with method switch; three short numbered input cards left; answer right (method, grade, camera callout, figures, picture), settings below. phone: answer first, then inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--mut:light-dark(#525a6e,#9aa3bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbee,#262e48);--co:light-dark(#1240e0,#5b82ff);--co2:light-dark(#1240e0,#1d3bb8);--earth:light-dark(#d9ccb1,#4a4233);--cut:light-dark(#b49f78,#6d5f44);--red:light-dark(#d0021b,#ff5a6a);--ok:light-dark(#0b7a3e,#4fd08a);--amb:light-dark(#b25e00,#ffb44d);--ambz:light-dark(#fff4e3,#2a2112);--sun:light-dark(#f2a900,#ffc94d);--figbg:light-dark(#f7f9ff,#0d1222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--co2);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:18px}
+header .in{max-width:1300px;margin:auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font:600 clamp(28px,4vw,40px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:4px 0 0;opacity:.85}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:10px;padding:3px}
+.seg button{font:600 15px 'Space Grotesk',sans-serif;border:0;background:transparent;color:inherit;padding:10px 14px;border-radius:8px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:#fff;color:#1240e0}
+main{max-width:1300px;margin:auto;display:grid;gap:20px;padding-block:20px 40px;grid-template-areas:"fig" "ctl" "tbl"}
+@media(min-width:900px){main{grid-template-columns:340px minmax(0,1fr);grid-template-areas:"ctl fig" "ctl tbl";align-items:start}}
+.fa{grid-area:fig}aside{grid-area:ctl;display:grid;gap:12px}.ta{grid-area:tbl}
+.card{background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{font:600 17px 'Space Grotesk',sans-serif;margin:0 0 10px;display:flex;gap:10px;align-items:center}
+.card h2 i{font-style:normal;background:var(--co);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px;flex:none}
+.card h2 small{font:400 13px Inter,sans-serif;color:var(--mut);margin-left:auto}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.grp .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+input[type=number],input[type=date],input[type=time],select{width:100%;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;min-height:42px}
+input::placeholder{color:var(--mut);opacity:.7}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--co);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:38px}
+.chips input{width:16px;height:16px;accent-color:var(--co)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin-top:4px}
+.chk input{width:18px;height:18px;accent-color:var(--co);flex:none}
+.hint{font-size:12.5px;color:var(--mut);margin:2px 0 8px}
+.lnk{font:500 14px Inter,sans-serif;background:none;border:0;color:var(--co);cursor:pointer;padding:4px 0}
+details.adv summary{cursor:pointer;font:600 15px 'Space Grotesk',sans-serif;color:var(--co);list-style:none;min-height:30px;display:flex;align-items:center}
+details.adv summary::before{content:'+';margin-right:8px;font-size:18px}
+details.adv[open] summary::before{content:'–'}
+details.adv .grp{margin-top:10px}
+.rec{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--co2);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.rec b{font:600 19px/1.25 'Space Grotesk',sans-serif;display:block}
+.rec span{font-size:14px;opacity:.92}
+.rec button{font:600 14px 'Space Grotesk',sans-serif;background:#fff;color:#1240e0;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+.verdict{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--zone);border-left:6px solid var(--ok);display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
+.verdict b{font:600 22px/1.2 'Space Grotesk',sans-serif}
+.verdict span{font-size:15px}
+.verdict.g1{border-color:#0a5c2f}.verdict.g2{border-color:var(--ok)}.verdict.g3{border-color:var(--co)}.verdict.g4{border-color:var(--amb)}.verdict.g5{border-color:#e0531a}.verdict.g6{border-color:var(--red)}
+.scale{display:flex;gap:3px;width:100%;margin-top:8px}
+.scale i{cursor:pointer;flex:1;font:600 12px/1.2 Inter,sans-serif;font-style:normal;text-align:center;padding:6px 2px;border-radius:5px;background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.scale i small{display:block;font-weight:400;font-size:11px}
+.scale i.on{color:#fff;border-color:transparent}
+.scale i.sel{outline:2px solid var(--ink);outline-offset:1px}
+.scale i:hover{border-color:var(--co)}
+.imp{margin-top:10px;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.imp h3{font:600 15px 'Space Grotesk',sans-serif;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.imp h3 button{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--co);cursor:pointer}
+.imp ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.imp li b{font:600 15px/1.3 Inter,sans-serif}
+.imp li small{display:block;color:var(--mut);font-size:13px}
+.imp .ap{font:600 13px 'Space Grotesk',sans-serif;background:var(--co);color:#fff;border:0;border-radius:6px;padding:6px 10px;margin-top:4px;cursor:pointer;min-height:32px}
+.scale i.on.t1{background:#0a5c2f}.scale i.on.t2{background:#0b7a3e}.scale i.on.t3{background:#1240e0}.scale i.on.t4{background:#b25e00}.scale i.on.t5{background:#e0531a}.scale i.on.t6{background:#d0021b}
+@media(max-width:600px){.scale i small{display:none}}
+.when{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--zone);border-left:6px solid var(--co)}
+.when.better{background:var(--ambz);border-color:var(--amb)}
+.when b{font:600 17px 'Space Grotesk',sans-serif}
+.when p{margin:2px 0 8px;font-size:14px}
+.when button.use{font:600 14px 'Space Grotesk',sans-serif;background:var(--co);color:#fff;border:0;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;margin-bottom:8px}
+.tl{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;margin-top:18px}
+.tl i{flex:1;min-width:0}
+.tl i.g1{background:#0a5c2f}.tl i.g2{background:#0b7a3e}.tl i.g3{background:#1240e0}.tl i.g4{background:#b25e00}.tl i.g5{background:#e0531a}.tl i.g6{background:#d0021b}
+.tlw{position:relative}
+.tlm{position:absolute;top:0;transform:translateX(-50%);font:600 11px Inter,sans-serif;white-space:nowrap}
+.tlm::after{content:'';display:block;width:2px;height:22px;margin:1px auto 0;background:currentColor}
+.tlax{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:3px}
+.sbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+.sbar .in{max-width:1300px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.sbar .gp{font:600 14px 'Space Grotesk',sans-serif;color:#fff;border-radius:999px;padding:4px 12px}
+.sbar .st{white-space:nowrap}.sbar .st b{font-weight:600}
+.sbar .wc{font-weight:600;border-radius:999px;padding:3px 10px;font-size:13px}
+.sbar .go{margin-left:auto;font:600 14px 'Space Grotesk',sans-serif;background:none;border:1px solid var(--co);color:var(--co);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer}
+.wc.ok{background:#d9f2e3;color:#0b5a2e}.wc.fence{background:#fdebc8;color:#7a4300}.wc.no{background:#fbd3d6;color:#8c0013}
+.lad{display:grid;gap:4px;margin:0 0 10px}
+#rec,#windCard{scroll-margin-top:70px}
+.lad div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:7px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mut)}
+.lad div.use{border-color:var(--co);color:var(--ink);box-shadow:inset 3px 0 0 var(--co)}
+.lad div b{font-weight:600}.lad em{font-style:normal;font-size:12px}
+.wstep{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.wstep b{font:600 14.5px 'Space Grotesk',sans-serif}.wstep span{font-size:12.5px;color:var(--mut)}
+details.sub{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+details.sub summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--co)}
+details.sub .grp{margin-top:8px}
+@media(max-width:899px){aside{order:-1}main{display:flex;flex-direction:column}.sbar .st.x{display:none}.sbar .in{flex-wrap:nowrap;gap:6px;font-size:13px}.sbar .gp,.sbar .wc{padding:3px 8px;font-size:12.5px;white-space:nowrap}}
+@media(max-width:600px){.scale i{font-size:10.5px;padding:6px 1px}}
+.clr{font:600 15px 'Space Grotesk',sans-serif;width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--red);cursor:pointer}
+.clr:hover{border-color:var(--red)}
+.clr.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.iso{margin-top:10px;padding:10px 12px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.iso h3{margin:0 0 4px;font:600 15px 'Space Grotesk',sans-serif;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.iso h3 span{font:500 13px Inter,sans-serif;color:var(--mut)}
+.isob{position:relative;display:flex;height:26px;border-radius:6px;overflow:hidden;margin-top:20px}
+.isob div{display:flex;align-items:center;justify-content:center;font:600 12px Inter,sans-serif;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.isow{position:relative}
+.isom{position:absolute;top:-19px;transform:translateX(-50%);font:600 12px Inter,sans-serif;white-space:nowrap;color:var(--ink)}
+.isom::after{content:'';display:block;width:2px;height:34px;margin:1px auto 0;background:var(--ink)}
+.isoax{position:relative;height:16px;font-size:11.5px;color:var(--mut)}
+.isoax span{position:absolute;transform:translateX(-50%)}
+.iso p{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.cam{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--ambz);border-left:6px solid var(--amb)}
+.cam b{font:600 17px 'Space Grotesk',sans-serif}
+.cam p{margin:2px 0 6px;font-size:14px}
+.cam.keep{background:var(--zone);border-color:var(--mut)}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kf div{background:var(--bg);padding:12px 14px}
+.kf b{display:block;font:600 clamp(21px,2.3vw,28px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.kf b.ok{color:var(--ok)}.kf b.bad{color:var(--red)}.kf b.amb{color:var(--amb)}
+.kf span{font-size:13px;color:var(--mut)}
+.kf small{display:block;font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:380px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--figbg);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif}
+details.why{margin-top:12px}
+details.why summary{cursor:pointer;font:600 15px 'Space Grotesk',sans-serif;color:var(--co);min-height:30px}
+.steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:6px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:14px}
+.steps li::before{content:counter(s);font:600 13px 'Space Grotesk',sans-serif;background:var(--co);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;margin-top:1px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px 'Space Grotesk',sans-serif}
+td:first-child{color:var(--mut);width:38%}
+td:last-child{font-weight:600}
+tr.chg td:last-child{color:var(--amb)}
+.ttl{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.ta h2{font:600 19px 'Space Grotesk',sans-serif;margin:6px 0 0;letter-spacing:-.01em}
+.copy{font:600 14px 'Space Grotesk',sans-serif;background:var(--co);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+.warn{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.warn li{padding:10px 12px;border-radius:8px;border-left:4px solid var(--co);background:var(--zone);font-size:14px}
+.warn li.r{border-color:var(--red)}.warn li.a{border-color:var(--amb)}.warn li.g{border-color:var(--ok)}
+.foot{font-size:13px;color:var(--mut);margin-top:14px}
+@media(max-width:600px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:7px 5px}.fig{min-height:340px}.verdict b{font-size:19px}}
+
+/* ---- polish pass ---- */
+.chips input{flex:none}
+.wc.ok{background:light-dark(#d9f2e3,#0f3a24);color:light-dark(#0b5a2e,#7fe0a8)}.wc.fence{background:light-dark(#fdebc8,#3d2a08);color:light-dark(#7a4300,#ffc56b)}.wc.no{background:light-dark(#fbd3d6,#43101a);color:light-dark(#8c0013,#ff8a96)}
+
+:root{--page:light-dark(#f3f5f9,#070a13);--card:light-dark(#ffffff,#0f1424);--line:light-dark(#dfe4ee,#232b43);--zone:light-dark(#f4f7fd,#131a2d);--mut:light-dark(#5a6275,#9aa3bd);--sh:0 1px 2px light-dark(rgba(16,24,40,.06),rgba(0,0,0,.4))}
+body{background:var(--page);font-size:15px;-webkit-font-smoothing:antialiased}
+header{background:light-dark(#0c1e4f,#0a1433);padding-bottom:16px}
+header .in{align-items:center}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.015em}
+header p{font-size:14px;opacity:.75}
+.seg{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.seg button{font-size:14px;padding:8px 14px;min-height:40px}
+.seg button[aria-pressed=true]{color:#0c1e4f}
+main{gap:16px;padding-block:16px 48px}
+@media(min-width:900px){main{grid-template-columns:360px minmax(0,1fr);gap:20px}}
+aside{gap:12px}
+.fa{display:grid;gap:12px}
+.fa>*{margin:0!important}
+.card,.verdict,.when,.cam,.iso,.fig,.kf,.imp{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+.card{padding:16px 18px}
+.card h2{font-size:16px;margin-bottom:12px;letter-spacing:-.005em}
+.card h2 i{width:22px;height:22px;font-size:12px}
+.grp{gap:12px 12px}
+label{font-size:12.5px;color:var(--mut);font-weight:500;letter-spacing:.005em}
+input[type=number],input[type=date],input[type=time],select,textarea{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:8px;min-height:42px;transition:border-color .15s}
+input:hover,select:hover,textarea:hover{border-color:light-dark(#b8c2d8,#3a4566)!important}
+.hint{font-size:12px;line-height:1.45;margin:4px 0 2px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chips label{border-radius:8px;font-size:13.5px;min-height:38px;padding:6px 10px;background:var(--card)}
+.chips label:has(input:checked){border-color:var(--co);background:var(--zone)}
+.clr{background:var(--card);border-color:var(--line);font-size:14px;min-height:42px;box-shadow:var(--sh)}
+.rec{border-radius:12px;padding:14px 16px;background:light-dark(#1240e0,#1d3bb8)}
+.rec b{font-size:18px}
+.verdict{border-left:4px solid var(--ok);padding:14px 16px}
+.verdict b{font-size:21px}
+.verdict span{color:var(--mut);font-size:14.5px}
+.when{border-left:4px solid var(--co);padding:14px 16px}
+.when.better{background:var(--card);border-color:var(--line);border-left:4px solid var(--amb)}
+.cam{border-left:4px solid var(--amb);padding:14px 16px;background:var(--card)}
+.cam.keep{border-left-color:var(--mut)}
+.kf{gap:0;background:var(--card)}
+.kf div{background:transparent;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 16px}
+.kf div:nth-child(3n){border-right:0}.kf div:nth-last-child(-n+3){border-bottom:0}
+@media(max-width:600px){.kf div{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important}.kf div:nth-child(2n){border-right:0!important}.kf div:nth-last-child(-n+2){border-bottom:0!important}}
+.kf b{font-size:clamp(20px,2.1vw,26px)}
+.kf span{font-weight:500;color:var(--ink);font-size:13px}
+.iso{padding:12px 16px 10px}
+.fig{background:var(--figbg)}
+details.why{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:var(--sh)}
+details.why summary,details.adv summary{font-size:14.5px}
+.scale{gap:4px}
+.scale i{border-radius:6px;padding:7px 2px}
+.ta{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--sh)}
+.ta h2{font-size:17px}
+table{font-size:13.5px}
+th{font-size:12.5px;color:var(--mut);font-family:Inter,sans-serif;font-weight:600;background:var(--zone)}
+th,td{padding:9px 12px}
+td:last-child{font-weight:500}
+tbody tr:hover td,table tr:hover td{background:var(--zone)}
+.copy{min-height:40px;font-size:14px}
+.warn li{background:var(--zone);border-radius:8px;font-size:13.5px;line-height:1.45}
+.sbar{background:light-dark(rgba(255,255,255,.96),rgba(15,20,36,.96));box-shadow:0 1px 0 var(--line),0 4px 12px light-dark(rgba(16,24,40,.05),rgba(0,0,0,.3));border-bottom:0}
+.sbar .go{background:var(--co);color:#fff;border:0}
+.lad div{background:var(--zone);border-color:transparent}
+.lad div.use{background:var(--card);border-color:var(--co)}
+details.sub{background:var(--zone);border-color:transparent}
+details.foot2{margin-top:14px;font-size:13px;color:var(--mut)}
+details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
+</style>
+
+<header class="pad"><div class="in">
+  <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
+  <div class="seg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div>
+</div></header>
+
+<div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
+<main class="pad">
+  <section class="fa">
+    <div class="rec" id="rec"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="when" id="when" hidden></div>
+    <div class="cam" id="cam" hidden></div>
+    <div class="kf" id="kf"></div>
+    <div class="iso" id="iso"></div>
+    <div class="fig" id="fig"><svg id="svg" aria-label="Site cross-section with flight lines, coverage and sun angle"></svg></div>
+    <details class="why"><summary>Why these settings</summary><ol class="steps" id="steps"></ol></details>
+  </section>
+
+  <aside>
+    <button class="clr" id="clearAll">Clear all and start a new flight</button>
+    <div class="card">
+      <h2><i>1</i>Site</h2>
+      <div class="grp">
+        <div class="full"><label for="terrain">Site type</label><select id="terrain"><option value="flat">Flat jobsite</option><option value="rolling">Jobsite with grade changes</option><option value="mountain">Hillside or mountainous</option><option value="pit">Pit or quarry</option><option value="piles">Stockpile yard</option><option value="corridor">Road or utility corridor</option></select></div>
+        <div class="aOnly"><label for="acres">Size (acres)</label><input type="number" id="acres" min="1" step="1"></div>
+        <div class="cOnly"><label for="clen">Length (ft)</label><input type="number" id="clen" min="100" step="100"></div>
+        <div class="cOnly"><label for="cwid">Width (ft)</label><input type="number" id="cwid" min="20" step="10"></div>
+        <div class="aOnly"><label for="relief" id="reliefLbl">Elevation change (ft)</label><input type="number" id="relief" min="0" step="5"></div>
+        <div class="aOnly"><label for="lside">Long side runs</label><select id="lside"><option value="">Not sure</option><option value="0">0° / 180° (north–south)</option><option value="45">45° / 225° (NE–SW)</option><option value="90">90° / 270° (east–west)</option><option value="135">135° / 315° (SE–NW)</option></select></div>
+        <div class="aOnly"><label for="shape">Site shape</label><select id="shape"><option value="1">About square</option><option value="2">About 2 to 1</option><option value="3">3 to 1 or longer</option></select></div>
+        <div class="cOnly full"><label for="relief2">Elevation change along it (ft)</label><input type="number" id="relief2" min="0" step="5"></div>
+        <div class="full" id="tsWrap"><label for="tsto">Highest ground vs takeoff (ft)</label><input type="number" id="tsto" step="5"><div class="hint">Above (+) or below (−) your takeoff spot. A best guess is fine; round up when unsure.</div></div>
+        <details class="full sub"><summary>Route and terrain options</summary><div class="grp">
+          <div class="aOnly full"><label for="cang">Your FlightHub 2 course angle (°), optional</label><input type="number" id="cang" min="0" max="359" step="1" placeholder="e.g. 0"><div class="hint">Overrides "Long side runs".</div><label class="chk"><input type="checkbox" id="keepAng"> Keep my course angle, even in a crosswind</label></div>
+          <div class="full"><label class="chk"><input type="checkbox" id="surfImp"> Propeller surface imported in FlightHub 2</label><div class="hint">Leave off: we don't import surfaces yet.</div></div>
+          <div class="full"><label for="tfm">Terrain follow</label><select id="tfm"><option value="auto">Auto: only when the ground needs it</option><option value="off">Off: ALT from takeoff</option><option value="on">On: AGL with FlightHub 2's built-in elevation</option></select><div class="hint">AGL follows FlightHub 2's built-in elevation, which misses piles and new digging.</div></div>
+        </div></details>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i>2</i>Conditions<small><button class="lnk" id="now">Use right now</button></small></h2>
+      <div class="grp">
+        <div><label for="day">Date</label><input type="date" id="day"></div>
+        <div><label for="time">Start time</label><input type="time" id="time" step="300"></div>
+        <div class="full"><label for="sky">Sky</label><select id="sky"><option value="clear">Clear and sunny</option><option value="thin">Thin cloud or haze</option><option value="partly">Partly cloudy, sun in and out</option><option value="over">Overcast</option><option value="heavy">Heavy overcast</option><option value="smoke">Wildfire smoke</option></select></div>
+        <div><label for="temp">Temp (°F)</label><input type="number" id="temp" step="1"></div>
+        <div class="full"><label>Ground and air</label><div class="chips">
+          <label><input type="checkbox" id="frost">Frost</label><label><input type="checkbox" id="snow">Snow on ground</label><label><input type="checkbox" id="wet">Wet or puddles</label><label><input type="checkbox" id="dust">Dust or hauling</label><label><input type="checkbox" id="precip">Rain, snow or fog falling</label>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="card wcard" id="windCard">
+      <h2><i>3</i>Wind check<small>top source wins</small></h2>
+      <div id="wLad" class="lad" aria-live="polite"></div>
+      <div class="wstep"><b>1 · METAR</b><span>Is it worth flying today?</span></div>
+      <div class="grp">
+        <div class="full"><label for="metar">Paste a METAR (optional)</label><textarea id="metar" rows="2" placeholder="e.g. KMAN 101553Z 31008G15KT 10SM OVC045 M01/M06 A3012" style="width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;resize:vertical"></textarea><div class="hint" id="metarOut">From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.</div></div>
+        <div><label for="wind">Wind at flight height (mph)</label><input type="number" id="wind" min="0" step="1"></div>
+        <div><label for="gust">Gusts (mph)</label><input type="number" id="gust" min="0" step="1"></div>
+        <div><label for="wdir">Wind from</label><select id="wdir"><option value="">Calm</option><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></div>
+        <div><label for="kUnit">Kestrel and drone units</label><select id="kUnit"><option value="mph">mph</option><option value="kt">knots</option></select></div>
+      </div>
+      <div class="wstep"><b>2 · Kestrel at head height</b><span>Should the drone go up?</span></div>
+      <div class="grp">
+        <div><label for="gWind">AVG wind</label><input type="number" id="gWind" min="0" step="1" placeholder="1–2 min average"></div>
+        <div><label for="gGust">MAX gust</label><input type="number" id="gGust" min="0" step="1" placeholder="max over same time"></div>
+        <div class="full hint">Hold the Kestrel at head height facing the wind for 1–2 minutes, then enter its AVG and MAX, not a single moment.</div>
+      </div>
+      <div class="wstep"><b>3 · Drone hovering at flight height</b><span>Final call</span></div>
+      <div class="grp">
+        <div><label for="dWind">Air wind</label><input type="number" id="dWind" min="0" step="1" placeholder="DJI Pilot"></div>
+        <div><label for="dGust">Air gust</label><input type="number" id="dGust" min="0" step="1" placeholder="DJI Pilot"></div>
+        <div class="full hint">Hover still, hands off the sticks, 1–2 minutes. Enter the usual reading and the highest gust.</div>
+        <div class="full hint" id="kOut" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><i>4</i>Light and temperature<small>optional</small></h2>
+      <p class="hint">Readings here replace the sun and forecast estimates.</p>
+      <div class="grp">
+        <div class="full"><label for="lux">Lux meter, pointed straight up</label><input type="number" id="lux" min="0" step="500" placeholder="e.g. 12000"></div>
+        <div class="full"><label for="gTemp">Ground temp (°F)</label><input type="number" id="gTemp" step="1" placeholder="Kestrel"></div>
+      </div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="keep"> Keep 1/1000 at f/4, even if a change is recommended</label>
+    </div>
+
+    <details class="card adv"><summary>Advanced settings</summary>
+      <div class="grp">
+        <div class="full"><label for="tier">Accuracy tier</label><select id="tier"><option value="prod">Production: 200 ft</option><option value="max">Maximum: 150 ft, tighter limits</option></select></div>
+        <div><label for="hAbove">Flight height (ft)</label><input type="number" id="hAbove" min="50" step="10"></div>
+        <div><label for="minT">Min flight time (min)</label><input type="number" id="minT" min="1" step="1"></div>
+        <div><label for="mgn">Margin (ft)</label><input type="number" id="mgn" min="0" step="5"></div>
+        <div class="full"><label class="chk"><input type="checkbox" id="mgAuto"> Widen the margin when a flight is under the minimum time</label><div class="hint">Tried before adding overlap, up to 100 ft. Untick if roads or people are at the edges.</div></div>
+        <div><label for="res">Photo size</label><select id="res"><option value="6k">6K (25 MP)</option><option value="12k">12K (100 MP)</option></select></div>
+        <div><label for="isoCap">ISO limit</label><select id="isoCap"><option>400</option><option>800</option><option>1600</option></select></div>
+        <div><label for="batt">Battery min at 70 °F</label><input type="number" id="batt" min="10" step="1"></div>
+        <div><label for="target">Min lidar density (pts/ft²)</label><input type="number" id="target" min="1" step="1"></div>
+        <div><label for="route">FlightHub 2 route distance (ft)</label><input type="number" id="route" min="0" step="100" placeholder="optional"></div>
+        <div class="full"><label for="veg">Ground cover</label><select id="veg"><option value="bare">Bare dirt</option><option value="light">Light brush or weeds</option><option value="heavy">Trees or heavy brush</option></select></div>
+        <div class="full"><label class="chk"><input type="checkbox" id="prop"> Stay inside Propeller's L3 lidar speed guidance</label></div>
+      </div>
+    </details>
+  </aside>
+
+  <section class="ta">
+    <div class="ttl"><h2 id="rtTitle">FlightHub 2 settings</h2><button class="copy" id="copy">Copy settings</button></div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <h2 style="margin-top:22px">Conditions check</h2>
+    <ul class="warn" id="warn"></ul>
+    <p class="foot" id="p107" hidden></p>
+    <details class="foot2"><summary>How the planner works</summary><p>Baseline camera is f/4 at 1/1000. Light comes from your lux reading if entered (ISO at f/4 and 1/1000 ≈ 4,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky. A faster shutter is recommended when ISO stays at 400 or less, f/2.8 when 1/1000 at f/4 would pass your ISO limit. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
+  </section>
+</main>
+
+<script>
+{
+const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
+const pad2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
+const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
+const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
+const F=Object.keys(D),TXT=['kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
+const $=id=>document.getElementById(id);
+let mode='auto';
+function setVals(o){F.forEach(k=>{const e=$(k);if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]})}
+let saved={};try{saved=JSON.parse(localStorage.getItem('fsp4')||'{}')||{}}catch(e){}
+const fresh=saved._day!==today(),WX={sky:D.sky,wind:D.wind,gust:D.gust,temp:D.temp,wdir:D.wdir,precip:false,frost:false,snow:false,wet:false,dust:false,time:D.time};let wxToday=!fresh&&!!saved._wx;
+setVals({...D,...saved,...(fresh?WX:{}),day:D.day,lux:'',gWind:'',gGust:'',dWind:'',dGust:'',gTemp:'',metar:''});if(saved._mode)mode=saved._mode;
+if(!$('terrain').value)$('terrain').value='flat';
+function read(){const o={};F.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:TXT.includes(k)?e.value:OPT.includes(k)?(e.value===''?null:+e.value):(+e.value||0)});
+  o.hAbove=Math.max(30,o.hAbove);o.target=Math.max(1,o.target);o.minT=Math.max(1,o.minT);
+  if(o.kUnit==='kt')['gWind','gGust','dWind','dGust'].forEach(k=>{if(o[k]!=null)o[k]*=1.15078});
+  o.wxToday=wxToday;o.met=parseMetar(o.metar,o.hAbove);if(o.gTemp!=null)o.temp=o.gTemp;
+  o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;
+  return derive(o)}
+const hf=(h,ref)=>(Math.max(h,ref)/ref)**(1/7);
+function parseMetar(t,H=200){t=(t||'').toUpperCase().replace(/\s+/g,' ').trim();if(!t)return null;
+  const tok=t.split(' ').filter(x=>x!=='METAR'&&x!=='SPECI'&&x!=='AUTO'&&x!=='COR');const m={ok:false,raw:t,wx:[]};
+  if(/^[A-Z][A-Z0-9]{3}$/.test(tok[0]))m.stn=tok[0];
+  const tm=t.match(/\b(\d{2})(\d{2})(\d{2})Z\b/);if(tm){const n=new Date();let d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),+tm[1],+tm[2],+tm[3]));if(d-n>2*864e5)d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()-1,+tm[1],+tm[2],+tm[3]));m.at=d;m.age=(n-d)/60000}
+  const w=t.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)\b/);
+  if(w){const f=w[4]==='MPS'?2.23694:1.15078,dir=w[1]==='VRB'?null:+w[1];m.dirDeg=dir;m.sfc=+w[2]*f;m.sfcG=w[3]?+w[3]*f:null;
+    m.f=hf(H,33);m.wind=Math.round(m.sfc*m.f);m.gust=m.sfcG!=null?Math.round(m.sfcG*m.f):null;
+    m.dir=dir==null||+w[2]===0?'':['N','NE','E','SE','S','SW','W','NW'][Math.round(dir/45)%8];m.ok=true}
+  const tp=t.match(/(?:^| )(M?\d{2})\/(M?\d{2})?(?= |$)/);if(tp){const c=+tp[1].replace('M','-');m.tempC=c;m.temp=Math.round(c*9/5+32);m.ok=true}
+  const vs=t.match(/(?:^| )M?(?:(\d+) )?(\d+)(?:\/(\d+))?SM(?= |$)/);if(vs){m.vis=vs[3]?(+(vs[1]||0))+(+vs[2])/(+vs[3]):+vs[2];m.ok=true}
+  const lay=[...t.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g)].map(x=>({c:x[1],h:+x[2]*100}));
+  const clr=/\b(CLR|SKC|NCD|NSC|CAVOK)\b/.test(t);
+  const ceil=lay.filter(l=>['BKN','OVC','VV'].includes(l.c)).map(l=>l.h);m.ceil=ceil.length?Math.min(...ceil):null;
+  m.wx=(t.match(/(?:^| )(?:[-+]|VC)?(?:TS|SH|FZ|MI|BC|DR|BL|PR)?(?:RA|SN|DZ|PL|GR|GS|SG|IC|UP|FG|BR|HZ|FU|DU|SA|VA)+(?= |$)/g)||[]).map(x=>x.trim());
+  const has=c=>m.wx.some(x=>x.includes(c));
+  m.precip=['RA','SN','DZ','PL','GR','GS','SG','IC','UP','TS'].some(has)||has('FG');
+  if(has('FU'))m.sky='smoke';else if(m.ceil!=null&&(m.ceil<3000||lay.some(l=>l.c==='VV')))m.sky='heavy';
+  else if(lay.some(l=>l.c==='OVC'||l.c==='BKN'))m.sky='over';else if(lay.some(l=>l.c==='SCT'))m.sky='partly';
+  else if(has('HZ')||has('BR'))m.sky='thin';else if(clr||lay.some(l=>l.c==='FEW'))m.sky='clear';
+  if(m.sky||m.wx.length)m.ok=true;return m}
+function derive(o){o.surf=!!o.surfImp;o.tfNeed=o.terrain==='mountain'||((o.terrain==='rolling'||o.corr)&&o.relief>0.5*o.hAbove);o.tf=o.tfm==='on'||(o.tfm==='auto'&&o.tfNeed);o.lidTf=o.tfm==='auto'&&!o.tf&&!o.corr&&o.hAbove+o.relief>300;
+  o.depth=o.tf?0:o.relief;o.extra=['mountain','piles'].includes(o.terrain)?10:0;return o}
+const gsd=h=>h*0.0012,n0=n=>Math.round(n).toLocaleString(),half=x=>Math.floor(x*2)/2;
+const tm=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' hr '+Math.round(m%60)+' min';
+const clk=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function sunEl(dt){const d=(dt.getTime()-Date.UTC(2000,0,1,12))/864e5,g=(357.529+0.98560028*d)*R,q=280.459+0.98564736*d;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*R,e=(23.439-0.00000036*d)*R;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R,dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const gmst=(18.697374558+24.06570982441908*d)%24,ha=(gmst*15+LON-ra)*R;
+  return Math.asin(Math.sin(LAT*R)*Math.sin(dec)+Math.cos(LAT*R)*Math.cos(dec)*Math.cos(ha))/R}
+function sunDay(day){const pts=[],[y,mo,dd]=day.split('-').map(Number);for(let m=300;m<=1320;m+=5){const dt=new Date(y,mo-1,dd,Math.floor(m/60),m%60);pts.push([dt,sunEl(dt)])}
+  const mx=pts.reduce((a,b)=>b[1]>a[1]?b:a),thr=Math.min(25,mx[1]-3),win=pts.filter(p=>p[1]>=thr),set=pts.filter(p=>p[1]>=-0.83);
+  return {max:mx[1],noon:mx[0],from:win[0]&&win[0][0],to:win.length&&win[win.length-1][0],set:set.length&&set[set.length-1][0]}}
+const evSun=el=>{const t=[[-6,4],[-1,7],[0,9],[5,12],[10,13],[20,14.2],[30,14.8],[45,15.1]];if(el<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(el<=t[i][0]){const[a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*(el-a)/(c-a)}return 15.1};
+const SKY={clear:0,thin:1,partly:0.5,over:2,heavy:3,smoke:1.5};
+const DIRS={N:'north–south',S:'north–south',NE:'northeast–southwest',SW:'northeast–southwest',E:'east–west',W:'east–west',SE:'southeast–northwest',NW:'southeast–northwest'};
+
+function plan(I,md){
+  if(md==='lidar'&&I.lidTf)I={...I,tf:true,depth:0};
+  const px=h=>gsd(h)*(I.res==='12k'?1:2),shotS=1;
+  const lid=md==='lidar',steps=[],max=I.tier==='max';
+  const [y,mo,dd]=(I.day||today()).split('-').map(Number),[hh,mi]=(I.time||'11:00').split(':').map(Number);
+  const when=new Date(y,mo-1,dd,hh,mi),el=sunEl(when),sd=sunDay(I.day||today());
+  // light
+  let ev,lsrc;
+  if(I.lux>0){ev=Math.log2(I.lux/2.5);lsrc=`your lux reading (${n0(I.lux)})`}
+  else{ev=evSun(el)-SKY[I.sky]+(I.snow?0.7:0);lsrc=`sun ${el.toFixed(0)}° up and ${$('sky').selectedOptions[0].text.toLowerCase()}`}
+  const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
+  const cap=+I.isoCap;
+  let rsh=1000,rap=4;for(const s of [2000,1600,1250,1000]){if(isoAt(s,4)<=400){rsh=s;break}}
+  if(rsh===1000&&isoAt(1000,4)>400){if(isoAt(800,4)<=cap)rsh=800;else if(isoAt(1000,2.8)<=cap*1.05)rap=2.8}
+  const changed=rsh!==1000||rap!==4,sh=I.keep?1000:rsh,ap=I.keep?4:rap,iso=isoAt(sh,ap),base=isoAt(1000,4);
+  const evc=(ev>=14&&['clear','thin'].includes(I.sky))?'-0.3 to -0.7':ev<12?'0 to +0.3':'0';
+  steps.push(`Light from ${lsrc}: f/4 at 1/1000 needs about ISO ${n0(Math.max(100,base))}.${changed?` Best camera setting is ${rap===4?'f/4':'f/2.8'} at 1/${rsh}${I.keep?', but you chose to keep 1/1000 at f/4':''}.`:' The baseline is the right setting.'}`);
+  // wind
+  const kf=hf(I.hAbove,6),dsrc=I.dWind!=null||I.dGust!=null,ksrc=I.gWind!=null||I.gGust!=null,bS=I.met&&I.met.ok&&I.wind===I.met.wind?'METAR':I.wxToday?'wind boxes':'default light wind, nothing reported today';
+  const mR=I.gust>I.wind&&I.wind>0?I.gust/I.wind:1.5,kR=I.gWind>0&&I.gGust!=null?I.gGust/I.gWind:null;
+  let wm,gm,wS,gS;
+  if(I.dWind!=null){wm=I.dWind;wS='drone at flight height'}else if(I.gWind!=null){wm=I.gWind*kf;wS=`Kestrel AVG ×${kf.toFixed(2)}`}else if(I.gGust!=null&&I.dGust==null){wm=Math.min(I.wind,I.gGust*kf);wS=bS}else{wm=I.wind;wS=bS}
+  if(I.dGust!=null){gm=I.dGust;gS='drone at flight height'}else if(I.dWind!=null){gm=I.dWind;gS='drone wind; no drone gust entered'}else if(I.gGust!=null){gm=I.gGust*kf;gS=`Kestrel MAX ×${kf.toFixed(2)}`}else if(I.gWind!=null){gm=I.gWind*kf*1.5;gS='estimated at 1.5× the Kestrel AVG'}else{gm=Math.max(I.gust,I.wind);gS=bS}
+  gm=Math.max(gm,wm);const wsrc=dsrc||ksrc;
+  if(I.met&&I.met.ok&&!wsrc&&I.met.wind!=null&&I.wind===I.met.wind)steps.push(`Wind from the ${I.met.stn||''} METAR: ${n0(I.met.sfc)} mph${I.met.sfcG?` gusting ${n0(I.met.sfcG)}`:''} at the airport's 33 ft sensor, scaled ×${I.met.f.toFixed(2)} to ${n0(I.hAbove)} ft: about ${n0(wm)} mph gusting ${n0(gm)} mph.`);
+  if(I.gTemp!=null)steps.push(`Temperature from your Kestrel: ${I.gTemp} °F.`);
+  if(dsrc)steps.push(`Wind at flight height: ${n0(wm)} mph from the ${wS}; gusts ${n0(gm)} mph from the ${gS}. Drone readings beat the Kestrel, and both beat the METAR.`);
+  else if(ksrc)steps.push(`Wind from your Kestrel, scaled ×${kf.toFixed(2)} from head height to ${n0(I.hAbove)} ft: about ${n0(wm)} mph gusting ${n0(gm)} mph.`);
+  // geometry
+  const hRef=I.hAbove,hFloor=hRef+I.depth,sw=lid?K:RG,kHz=hFloor*0.3048<=300?350:100,PRR=kHz*1000;
+  const levels=(lid?(max?[[60,80],[70,80]]:[[50,80],[60,80],[70,80]]):(max?[[80,80],[85,85]]:[[75,75],[80,80],[85,85]])).map(l=>lid?[Math.min(80,l[0]+I.extra),l[1]]:[Math.max(70,Math.min(85,l[0]+I.extra/2)),Math.max(70,Math.min(85,l[1]+I.extra/2))]).filter((l,i,a)=>i===0||l[0]!==a[i-1][0]);
+  const vmin=lid?10:6,blurLim=lid?(max?1:1.5):(max?0.75:1);
+  const route=(side,fwd,e=0,mg=I.mgn)=>{const sp=sw*hRef*(1-side/100),al=0.9*hRef*(1-fwd/100);
+    if(I.corr){const n=Math.max(lid?2:3,Math.ceil(Math.max(0,I.cwid+120-sw*hRef)/sp)+1)+e;return {sp,al,n,len:n*(I.clen+120)+(n-1)*sp,turns:n-1}}
+    if(I.route>0){const S0=Math.sqrt(Math.max(1,I.acres)*43560),sp0=sw*hRef*(1-levels[0][0]/100),len=I.route*sp0/sp*((S0+2*(mg-I.mgn))/S0)**2;return {sp,al,len,turns:Math.round(len/Math.sqrt(Math.max(1,I.acres)*43560))}}
+    const S=Math.sqrt(Math.max(1,I.acres)*43560)+2*mg,n=Math.ceil(S/sp)+1;return {sp,al,len:n*S+(n-1)*sp,turns:n-1}};
+  const cfgs=[];if(I.corr)[0,1,2].forEach(e=>cfgs.push([levels[0][0],levels[0][1],false,e]));else{cfgs.push([levels[0][0],levels[0][1],false,0,I.mgn]);if(I.mgAuto)[25,50,75,100].filter(m=>m>I.mgn).forEach(m=>cfgs.push([levels[0][0],levels[0][1],false,0,m]));[false,true].forEach(c=>levels.forEach((l,j)=>{if(c||j)cfgs.push([l[0],l[1],c,0,I.mgn])}))}
+  const gEst=gS===bS&&!(I.gust>I.wind),gw=gEst?Math.max(gm,wm*1.3):gm;
+  const build=([side,fwd,cross,e,mg=I.mgn])=>{const r=route(side,fwd,e,mg);if(cross){r.len*=2;r.turns=r.turns*2+2}
+    const caps=[[`photo blur of ${blurLim} px at 1/${sh}`,blurLim*px(hRef)*sh/12*M]];
+    if(lid){caps.push(['lidar density',PRR/(2.5*I.target*r.sp)*M]);if(I.prop)caps.push(["Propeller's L3 guidance",hRef<=200?20:10])}
+    else caps.push([`FlightHub 2's limit of 1 photo per second (distance shooting, 1 photo every ${n0(r.al)} ft at ${fwd}% forward overlap)`,r.al/shotS*M]);
+    if(gw>20)caps.push(['gusts over 20 mph',lid?12:9]);else if(gw>15)caps.push(['gusts of 15 to 20 mph',lid?15:11]);
+    if(I.terrain==='mountain'&&I.tf)caps.push(['steep terrain follow',lid?15:11]);
+    if(lid&&I.veg!=='bare')caps.push([I.veg==='heavy'?'heavy brush (Propeller: ~15 mph)':'light brush',I.veg==='heavy'?15:18]);
+    caps.push(['the mapping speed ceiling',34]);
+    const c=caps.reduce((x,z)=>z[1]<x[1]?z:x),vmax=Math.max(3,half(c[1])),t=v=>(r.len/(v*1.4667)+r.turns*8+(lid?(r.turns+1)*15:0))/60;
+    return {side,fwd,cross,mg,r,cap:c,vmax,t,lab:I.corr?`${r.n} lines`:`${side}% side overlap${cross?' with a cross-hatch':''}${mg>I.mgn?` and a ${mg} ft margin`:''}`}};
+  const usable=I.batt*(I.temp<70?1-0.004*(70-I.temp):I.temp>95?0.95:1),per=Math.max(5,usable-4);
+  const solve=(minEff,st)=>{let c,v;
+  for(let i=0;i<cfgs.length;i++){c=build(cfgs[i]);const tt=c.t(c.vmax);
+    if(tt>=minEff){v=c.vmax;st.push(`Top speed is ${c.vmax} mph (set by ${c.cap[0]}). At ${c.lab} the flight runs ${tm(tt)}${minEff>I.minT?`, enough for every battery leg to clear ${I.minT} min`:`, clearing your ${I.minT} min minimum`}.`);break}
+    st.push(`At ${c.lab} and ${c.vmax} mph the flight is only ${tm(tt)}${minEff>I.minT?` (needs ${tm(minEff)} so every battery leg clears ${I.minT} min)`:''}, so ${I.corr?'add a line':!cfgs[i+1]?'slow down':cfgs[i+1][4]>cfgs[i][4]?'widen the margin':cfgs[i+1][2]&&!cfgs[i][2]?'add a 90° cross-hatch':'step up overlap'}${cfgs[i+1]&&cfgs[i+1][4]>cfgs[i][4]?' to add time':' for more coverage'}.`);
+    if(i===cfgs.length-1){const den=minEff*60-c.r.turns*8,v12=den>0?c.r.len/den*M:0,lo=Math.min(vmin,c.vmax);v=Math.max(lo,half(v12));
+      st.push(v12>=lo?`Coverage is maxed, so slow to ${v} mph to reach ${tm(c.t(v))}.`:`Even at ${lo} mph it's ${tm(c.t(lo))}. ${I.corr?'Extend past each end or fly it twice.':'Fly a third pass.'}`)}}
+  return {c,v}};
+  let minEff=I.minT,st=[],sol=solve(minEff,st),legs=Math.max(1,Math.ceil(sol.c.t(sol.v)/per));
+  steps.push(...st);const c=sol.c;let v=sol.v;
+  if(legs>1&&c.t(v)<legs*I.minT-0.05&&I.minT<=per){const tgt=legs*I.minT;let lo=Math.min(vmin,v),hi=v;
+    for(let k=0;k<30;k++){const m=(lo+hi)/2;if(c.t(m)>=tgt)lo=m;else hi=m}
+    const nv=Math.max(Math.min(vmin,v),half(lo));if(nv<v){steps.push(`Slowed from ${v} to ${nv} mph so the ${legs} battery legs each clear ${I.minT} min instead of leaving a short last leg.`);v=nv}}
+  const p={lid,max,el,sd,ev,sh,ap,iso,base,rsh,rap,changed,evc,wm,gm,gw,wsrc,wS,gS,dsrc,side:c.side,fwd:c.fwd,cross:c.cross,mg:c.mg,v,vmax:c.vmax,r:c.r,time:c.t(v),hRef,hFloor,kHz,sw,blurLim};
+  p.short=p.time<I.minT-0.05;
+  {const AX={0:'north–south',45:'northeast–southwest',90:'east–west',135:'southeast–northwest'},WA={N:0,S:0,NE:45,SW:45,E:90,W:90,SE:135,NW:135};
+   const ca=I.cang!=null?((Math.round(I.cang)%360)+360)%360:null,wa=I.wdir?WA[I.wdir]:null,ls=ca!=null?ca%180:I.lside===''?null:+I.lside,r=+I.shape||2,A=Math.max(1,I.acres)*43560,Lg=Math.sqrt(A*r),Sh=Math.sqrt(A/r);
+   const dif=(a,b)=>{const d=Math.abs(a-b)%180;return Math.min(d,180-d)};
+   const dg=a=>`${a}° or ${(a+180)%360}°`,axn=d=>AX[[0,45,90,135][Math.round((((d%180)+180)%180)/45)%4]];
+   const cd=(x,y)=>Math.abs(((x-y+540)%360)-180),tgtAng=w=>{const a=[w,(w+180)%360];return ca==null?w:(cd(a[0],ca)<=cd(a[1],ca)?a[0]:a[1])};
+   const rot=t=>{const d=((t-ca+540)%360)-180;return d};
+   const longTxt=ca!=null?`Keep course angle ${ca}° (lines run ${axn(ca)}, the long side)`:ls!=null?`Course angle ${dg(ls)}: lines run ${AX[ls]} (the long side)`:'Course angle along the long side (enter your angle or pick "Long side runs" to get the number)';
+   let ct,cy,wind=false,keepX=false;
+   if(I.corr){ct=`Follows the center line, ${p.r.n} lines`;cy='Corridors always follow the center line.'}
+   else if(I.terrain==='mountain'){ct='Lines along the contours (across the slope)';cy='On steep ground, lines along the contours keep each line at a steady height; the climbing happens in the turns.'}
+   else if(wa==null||wm<=10){ct=longTxt;cy=wa==null?'No wind direction entered, so lines run the long way for the fewest turns.':`Wind about ${n0(wm)} mph at flight height is light, so the long side wins: fewest turns, no accuracy cost.`}
+   else{const d=ls==null?90:dif(wa,ls);
+     if(d<=22.5){ct=ca!=null?`Keep course angle ${ca}° (already with the wind)`:`Course angle ${dg(wa)}: lines run ${AX[wa]} (long side, with the wind)`;cy='The long side already lines up with the wind, so no trade-off.'}
+     else{const extra=Math.max(0,Math.round((Lg-Sh)*(d/90)/p.r.sp)),mins=extra*8/60,strong=wm>15||gw>20;
+       if(r>=3&&!strong){ct=longTxt;cy=`Wind about ${n0(wm)} mph crosses the long side, but the site is long and narrow: turning into the wind would add about ${extra} turns. Moderate crosswind costs less than that, so stay on the long side.`}
+       else if(I.keepAng){keepX=true;ct=ca!=null?`Keep course angle ${ca}° (your choice)`:`${longTxt} (your choice)`;cy=`You chose to keep your angle. Wind about ${n0(wm)} mph${gm>wm?` gusting ${n0(gm)}`:''} at flight height will cross the lines; the planner would have turned them ${AX[wa]}.`}
+       else{wind=true;if(ca!=null){const t=tgtAng(wa),r2=rot(t),t2=(t+180)%360;ct=`Set course angle to ${t}° (or ${t2}°), lines ${AX[wa]} into and with the wind: rotate ${Math.abs(r2)}° ${r2>=0?'clockwise':'counterclockwise'} from your ${ca}°`}else ct=`Course angle ${dg(wa)}: lines run ${AX[wa]} (into and with the wind)`;cy=`Wind about ${n0(wm)} mph${gm>wm?` gusting ${n0(gm)}`:''} at flight height would hit the long-side lines from the side, making the drone crab and skewing photo footprints. Lines into and with the wind stay straight${extra?`, for about ${extra} more turns (about ${Math.max(1,Math.round(mins))} min)`:''}.`}}}
+   p.course=ct;p.cwhy=cy;p.cwind=wind;p.ckeep=keepX;steps.push('Route angle: '+cy)}
+  p.usable=usable;p.sets=Math.max(1,Math.ceil(p.time/per));p.leg=p.time/p.sets;
+  if(p.sets>1)steps.push(`Battery legs: ${p.sets} legs of about ${tm(p.leg)} each. Swap at about ${tm(p.leg)} even if the battery has more left, so no leg falls under ${I.minT} min (Propeller's PPK minimum is per leg).`);
+  p.dens=lid?PRR/(v*1.4667*p.r.sp):0;p.blur=v*1.4667*12/sh/px(hRef);p.ov=h=>Math.max(0,1-p.r.sp/(sw*h));
+  p.returns=I.veg==='bare'?'Quad (4)':I.veg==='light'?'Octa (8)':'Hexadeca (16)';p.scan='Linear';
+  // conditions
+  const w=[];let pen=1,stop=false,red=0,amb=0;const add=(cl,m,pf=1,st=false)=>{w.push([cl,m]);pen*=pf;if(st)stop=true;if(cl==='r')red++;if(cl==='a')amb++};
+  const T=I.terrain;
+  if(I.met&&I.met.ok){const m=I.met;
+    if(m.age!=null&&m.age>90)add('a',`The METAR is about ${Math.round(m.age/60)} hr old. Paste a fresh one before you fly.`);
+    if(m.vis!=null&&m.vis<3)add('r',`METAR visibility ${m.vis} SM is under the Part 107 minimum of 3 statute miles.`,1,true);
+    if(m.ceil!=null&&m.ceil<hRef+700)add(m.ceil<hRef+500?'r':'a',`Cloud ceiling ${n0(m.ceil)} ft at the airport. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft.`,1,m.ceil<hRef+500);
+    if(m.wx.length)w.push(['',`METAR weather: ${m.wx.join(' ')}.`])}
+  if(I.precip)add('r','Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.',1,true);
+  if(I.snow)add('r',lid?'Snow on the ground: lidar measures the snow, not the dirt.':'Snow on the ground: almost no texture to match, and it hides the real surface.',1,true);
+  if(I.frost)add('a','Frost: wait for it to burn off. It changes the surface and glares in photos.',1.15);
+  if(I.wet)add(lid?'r':'a',lid?'Wet ground: puddles and saturated fines return weak or no lidar points.':'Wet ground: puddles reflect the sky and match poorly.',lid?1.3:1.15);
+  if(I.dust)add('a','Dust: lidar returns off dust clouds and photos haze over. Fly before hauling starts or pause the trucks.',1.2);
+  if(I.sky==='smoke')add('a','Wildfire smoke cuts light and contrast. Light smoke is workable; heavy smoke, wait.',lid?1.15:1.25);
+  if(I.dWind!=null&&I.dGust==null)w.push(['','Drone wind entered without a gust. If DJI Pilot shows gusts, enter the highest in Air gust; the planner uses the drone numbers as final.']);
+  {const kOnly=ksrc&&!dsrc,stopW=gw>25||wm>20;
+   if(kOnly&&I.gGust==null&&I.gWind!=null)w.push(['a',`No Kestrel MAX entered, so gusts at ${n0(I.hAbove)} ft are estimated at 1.5× the average wind (${n0(gm)} mph). Enter the MAX for a truer number.`]);
+   if(kOnly&&!stopW&&(wm>=15||gw>20))add('a',`On the fence: the Kestrel predicts about ${n0(wm)} mph gusting ${n0(gw)} mph at ${n0(I.hAbove)} ft, close to the limit (20 steady, 25 gusts). Hover at ${n0(I.hAbove)} ft and enter the drone's wind to confirm.`,1.05);
+   if(kOnly&&stopW&&wm<=23&&gm<=29)w.push(['a',`Just over the limit on the Kestrel's prediction. A drone reading at ${n0(I.hAbove)} ft can confirm, but expect it to hold.`])}
+  if(gw>25||wm>20)add('r',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph at flight height is too strong for steady lines. The M400 is rated to 27 mph; the planner stops at 20 mph sustained or 25 mph gusts at flight height to protect accuracy.`,1,true);
+  else if(gw>15)add('a',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph: top speed reduced so the drone holds its lines.`,1.12);
+  if(p.cwind)w.push(['a','Route angle changed for wind: '+p.cwhy]);
+  if(p.ckeep)add('a','Crosswind on your chosen course angle: expect the drone to crab and photo footprints to skew a little. Keep speed at or below the planner\'s number and watch Propeller\'s checkpoint report.',1.06);
+  if(el<-0.5&&I.lux==null)add('r','The sun is down. Photogrammetry is out; lidar needs night authorization.',1,!lid);
+  else if(!lid&&el<10&&I.lux==null)add('r',`Sun only ${el.toFixed(0)}° up: too dark and shadowed for accurate photos. Fly lidar or come back near ${clk(sd.noon)}.`,1.4,el<5);
+  if(!lid&&el>=5&&el<25&&['clear','thin','partly'].includes(I.sky))add('a',`Sun ${el.toFixed(0)}° up in direct light: long shadows off piles and walls (a 30 ft pile throws about ${n0(30/Math.tan(Math.max(5,el)*R))} ft). Overcast or a higher sun is better.`,1+0.35*Math.min(1,(25-el)/15));
+  if(!lid&&I.sky==='partly')add('a','Sun in and out: exposure jumps between photos and shadows move. Wait for steady overcast or steady sun.',1.12);
+  if(!lid&&I.sky==='over'&&el>=10)w.push(['g','Overcast is ideal light for photogrammetry: even, no hard shadows.']);
+  if(!lid&&iso>cap)add('r',`Too dark: ${ap===4?'f/4':'f/2.8'} at 1/${sh} needs about ISO ${n0(iso)}, over your ${cap} limit.${I.keep&&rap!==4?' Opening to f/2.8 would fix it.':' Fly lidar or come back closer to '+clk(sd.noon)+'.'}`,1.3,iso>cap*2);
+  else if(!lid&&iso>400)add('a',`Expect about ISO ${n0(iso)}: above Propeller's preferred ISO 400 (they get the best results under 400 and warn on upload above 800). Fly closer to midday for cleaner photos.`,1.08);
+  if(I.temp<-4)add('r','Below the L3 rating of -4 °F.',1,true);
+  else if(I.temp<15)add('a',`At ${I.temp} °F batteries lose a lot (about ${Math.round(p.usable)} min a set). Pre-heat and land with extra reserve.`,1.05);
+  else if(I.temp<50)w.push(['',`At ${I.temp} °F a battery set gives about ${Math.round(p.usable)} min. Keep batteries above 60 °F until takeoff.`]);
+  if(I.temp<41)w.push(['','TB100 batteries only charge between 41 and 113 °F. Charge them in the truck cab, not outside.']);
+  else if(I.temp>95)add('a',`At ${I.temp} °F heat shimmer softens afternoon photos and batteries run warm. Fly mornings.`,lid?1:1.1);
+  if(T==='flat'&&I.relief>15)add('a',`${I.relief} ft of change is more than flat. Pick "grade changes" so terrain follow is considered.`,1.05);
+  if(I.tf&&I.surf)w.push(['a','Terrain follow on your imported Propeller surface. Make sure it\'s current: anything dug or piled since it was flown will be off.']);
+  if(I.tf&&!I.surf)w.push(['a',`Terrain follow on: FlightHub 2 follows its built-in elevation, not a Propeller surface. That grid is coarse and can be tens of feet off, and it doesn't know about stockpiles or recent digging, so piles sit closer than ${n0(p.hRef)} ft. Keep extra clearance over piles and structures.`]);
+  if(I.tf&&I.tfm==='on'&&!I.tfNeed)w.push(['','You turned terrain follow on. The ground here doesn\'t need it: ALT from takeoff gives straighter, faster lines.']);
+  if(I.tf&&!I.surf&&!I.lidTf&&(T==='pit'||T==='piles'))w.push(['a',`The built-in elevation doesn't know this ${T==='pit'?'pit':'pile yard'}. AGL here flies about like ALT but with extra climbs. ALT set from the highest ground is the better choice.`]);
+  if(!I.tf&&I.tfNeed&&I.tfm==='off')add('a',`You turned terrain follow off on ${n0(I.relief)} ft of elevation change. The low ground is ${n0(p.hRef+I.relief)} ft from the drone, so detail there drops.`,1.1);
+  if(!I.tf&&(T==='rolling'||I.corr||T==='flat')&&I.relief>0)w.push(['g',`Terrain follow off: ${n0(I.relief)} ft of change is small next to the ${n0(p.hRef)} ft height, so ALT from takeoff gives straight, full-speed lines.`]);
+  if(I.tf&&T==='mountain')w.push(['g','Mountain site: terrain follow is needed. Lines along the contours, side overlap +10%, speed capped for the climbs.']);
+  if(!I.tf)w.push(['g',`ALT: "Highest ground vs takeoff" is your best guess, so the route ends up about ${n0(p.hRef)} ft over the highest ground, not exactly. That's fine: a few feet either way barely changes GSD. Round up when unsure so you never end up lower than planned.`]);
+  if(!I.tf&&T==='pit')w.push(['','Constant height above the rim. North-facing walls sit in shadow on sunny winter days, so consider lidar if they matter.']);
+  if(!I.tf&&T==='piles')w.push(['','Height set above the tallest pile, side overlap +10% for the backsides of piles.']);
+  if(p.blur>blurLim+0.01)add('a',`Photo blur ${p.blur.toFixed(1)} px is over the ${blurLim} px target.`,1.1);
+  if(lid&&p.dens<I.target)add('r',`Density ${n0(p.dens)} pts/ft² is under your ${I.target} minimum.`,1.2);
+  if(p.short)add('a',`Still under ${I.minT} min. ${I.corr?'Extend past each end or fly it twice.':'Add a pass.'}`);
+  if(I.minT>p.usable-4)add('r',`A battery set only gives about ${Math.round(p.usable-4)} min of mapping here, under your ${I.minT} min per-leg minimum. Warm the batteries or lower the minimum.`);
+  if(p.sets>1)w.push([p.leg<I.minT-0.05?'r':'g',`${p.sets} battery legs of about ${tm(p.leg)} each: swap batteries at about ${tm(p.leg)}, even with charge left, so every leg clears ${I.minT} min for PPK. ${I.corr?'Set the cutting distance so each segment is about the same length.':'Split into '+p.sets+' routes of about equal size, overlapping about 100 ft at the seams.'}`]);
+  if(!lid&&sd.from)w.push(['g',`Best light today: ${clk(sd.from)} to ${clk(sd.to)}. Sunset about ${sd.set?clk(sd.set):'—'}.`]);
+  {const ac=I.corr?I.clen*I.cwid/43560:Math.max(1,I.acres),ap=Math.max(['pit','rolling','mountain','piles'].includes(T)||I.relief>=30?2:1,1+Math.ceil(Math.max(0,ac-100)/50));
+   p.aps=ap;w.push(['g',`Ground control: about ${ap} AeroPoint${ap>1?'s':''} for ${n0(ac)} acres (Propeller: 1 per 100 acres plus 1 for each additional 50). Spread them evenly like toppings on a pizza: ${T==='pit'?'top and bottom of the pit, ':''}${T==='piles'?'between and around the piles, ':''}${I.corr?'spaced along the corridor, alternating sides, ':'site corners, '}and on the highest and lowest points being surveyed${I.relief>=30?` (Propeller wants this with ${n0(I.relief)} ft of elevation change, even under 100 acres)`:''}, all inside the flight boundary. Add as many checkpoints as you like. Solid RTK fix and IMU calibration on.`])}
+  const rng=hRef+I.depth/2;p.acc=(lid?0.10*rng/394:2.5*gsd(rng)/12)*pen;
+  if(lid&&I.lidTf)w.push(['a',`Lidar: on ALT the low ground would be ${n0(I.hAbove+I.relief)} ft away, past the L3's 300 ft limit (Propeller), so terrain follow is on for this lidar flight. FlightHub 2's built-in elevation may not know the pit, so check the route clears the rim and piles.`]);
+  if(lid&&hRef>300)add('r','Lidar above 300 ft: past the L3 limit Propeller gives. Fly 300 ft or lower.',1.3);
+  if(!I.corr&&p.mg>I.mgn)w.push(['a',`Margin widened to ${n0(p.mg)} ft to reach ${I.minT} min, so overlap stays at ${p.side}/${p.fwd}. The lines run ${n0(p.mg)} ft past the boundary: if roads, buildings or people are there, untick "Widen the margin" in Advanced and the planner adds overlap instead.`]);
+  {const g=gw;p.wtxt=`Wind ${n0(wm)} mph (${wS}), gusts ${n0(gw)} mph (${gEst?'no gust reported, so 1.3× the wind':gS}) at ${n0(I.hAbove)} ft. `+(g>20?`Gusts over 20 mph: speed capped at ${lid?12:9} mph.`:g>15?`Gusts of 15 to 20 mph: speed capped at ${lid?15:11} mph.`:`Light enough that it doesn't limit speed (that starts when gusts at flight height pass 15 mph).`)+(wm>10&&!I.corr?' Over 10 mph, route angle checks the crosswind.':'');if(g<=15)w.push(['g','Wind: '+p.wtxt])}
+  p.I=I;p.stop=stop;p.red=red;p.w=w;p.steps=steps;
+  const a=p.acc;p.grade=stop?6:Math.max(red?5:amb?2:1,a<=0.045?1:a<=0.07?2:a<=0.10?3:a<=0.14?4:5);
+  return p;
+}
+
+function rows(p,I){
+  const camChg=p.changed&&!I.keep;
+  const r=[['Route type',I.corr?'Linear Route':'Area Route'],['Collection method','Ortho Collection'],
+  ['Altitude mode',I.tf?(I.surf?'AGL, following your imported Propeller surface':'AGL, terrain follow on FlightHub 2\'s built-in elevation (no imported surface)'):'ALT relative to takeoff'],
+  ['Target surface to takeoff point',I.tf?'0 (not used in AGL)':`${I.tsto>0?'+':''}${n0(I.tsto)} ft (${n0(I.tsto*0.3048)} m): highest ground ${I.tsto>0?'above':I.tsto<0?'below':'level with'} takeoff`,!I.tf&&I.tsto!==0],
+  ['Photo mode',`Distance interval shot, about every ${n0(p.r.al)} ft`],
+  ['Route altitude',I.tf?`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) above ${I.surf?'your imported surface':'FlightHub 2\'s built-in ground; piles and new fill sit closer'}`:`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) over the highest ground (close, based on your best-guess number)${I.tsto?`, about ${n0(p.hRef+I.tsto)} ft above takeoff. Check FlightHub 2's altitude preview shows that`:''}`],
+  ['Terrain follow',I.tf?(I.tfm==='on'?'On (you chose it)':I.lidTf&&!I.tfNeed?'On: keeps the lidar within 300 ft of the ground (Propeller)':'On: the elevation change needs it'):(I.tfm==='off'?'Off (you chose it)':'Off: not needed here')],
+  ['Global flight speed',`${p.v} mph (${(p.v*0.44704).toFixed(1)} m/s)`],
+  ['Course angle',p.course,p.cwind],
+  ...(p.cross?[['Second route','Same area, course angle turned 90°']]:[]),
+  ...(I.corr?[['Left and right extension',`${n0(I.cwid/2+60)} ft each side`],['Cutting distance',p.sets>1?`About ${n0(Math.ceil((I.clen+120)/p.sets/100)*100)} ft`:'Not needed']]:[['Margin',p.mg>I.mgn?`${n0(p.mg)} ft: widened from ${n0(I.mgn)} ft to reach the ${I.minT} min minimum. Lines run past your boundary, so check the edges for roads, buildings or people`:`${n0(p.mg)} ft (keep AeroPoints inside the boundary)`,p.mg>I.mgn]]),
+  ['Elevation optimization','Off (Propeller doesn\'t use the extra angled photos)'],['Upon completion','Return to Home']];
+  if(p.lid)r.push(['Sampling rate',p.kHz+' kHz'],['Return mode',p.returns],['Scanning mode',p.scan],['IMU calibration','On (about 15 s per line, counted in flight time)'],['RGB coloring','On (Propeller needs it to process)'],['Efficiency Mode','Off (costs 10–30% accuracy)']);
+  r.push(['Side overlap',p.side+'%'],['Forward overlap',p.fwd+'%'],
+   ['Shutter','1/'+p.sh,p.sh!==1000],['Aperture',p.ap===4?'f/4':'f/2.8',p.ap!==4],
+   ['ISO',`Auto, max ${I.isoCap} (expect about ${n0(Math.max(100,p.iso))})`],['Exposure (EV)',p.evc],['White balance',['clear','thin','partly'].includes(I.sky)?'Sunny (set to conditions)':'Cloudy (set to conditions)'],['Mechanical shutter','On'],['Dewarping','Off'],['Image format','JPG'],['Photo size',I.res==='12k'?'12K (100 MP): uses your gigapixel allowance about 4× faster':'6K (25 MP): same accuracy per Propeller, easy on gigapixel limits'],['Camera angle','Nadir (-90°)'],['Shooting angle','Aligned with route (Propeller wants "course aligned": camera faces the same way relative to every flight line)',true]);
+  return r;
+}
+
+function draw(){
+  const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});if(I.corr){I.relief=8;I.depth=8;I.tf=false}if(I.terrain==='pit')I.depth=Math.max(5,I.relief);
+  const s=$('svg'),fig=$('fig'),W=s.clientWidth;if(!W)return;
+  const rowsN=Math.min(7,Math.max(2,Math.ceil(p.sw*(p.hRef+I.depth)/p.r.sp))),BAND=20+rowsN*9+46,MAXS=W<560?240:300;
+  const top=p.hRef+110,bot=-I.relief-28,hw=p.sw/2*(p.hRef+I.depth),needW=2*p.r.sp+2*hw,k=Math.min(W/(needW*1.05),(MAXS-16)/(top-bot)),cx=W/2,SH=Math.round((top-bot)*k+16),H=SH+BAND;
+  if(Math.abs(fig.clientHeight-H)>2){fig.style.minHeight='0';fig.style.height=H+'px'}
+  const X=x=>cx+x*k,Y=y=>8+(top-y)*k,L=-W/2/k,Rr=W/2/k,TT=I.terrain,pit=TT==='pit',span=needW,pitHalf=Math.max(needW*0.3,I.depth*2),run=I.depth*0.9;
+  const gy=x=>{const u=x/span;if(TT==='mountain')return -I.relief*(1-1/(1+Math.exp(-(u+0.05)*6)));if(TT==='rolling')return -I.relief*0.5*(1+Math.sin(u*7+0.6));
+    if(TT==='corridor'){const a=Math.abs(x);return a<I.cwid/2?0:a<I.cwid/2+25?-8:-3}
+    if(TT==='piles'){const c=[-0.32,0.05,0.38].map(q=>{const z=Math.max(0,1-Math.abs(u-q)/0.12);return z*z*(3-2*z)}).reduce((a,b)=>Math.max(a,b));return -I.relief+I.relief*c}
+    return -I.relief*0.5*(1+Math.sin(u*4+0.6))};
+  const showPile=!I.corr&&TT!=='piles',PH=TT==='pit'?Math.min(I.depth*0.35,35):40,PX=TT==='pit'?-pitHalf*0.35:span*0.16,PB=PH*1.5;
+  const base=x=>pit?(Math.abs(x)<pitHalf?-I.depth:Math.abs(x)>pitHalf+run?0:-I.depth*(1-(Math.abs(x)-pitHalf)/run)):gy(x);
+  const bump=x=>showPile&&PB>0?Math.max(0,PH*(1-Math.abs(x-PX)/PB)):0,b0=base(PX);
+  const ground=x=>base(x)+bump(x);
+  let g,pile='';
+  if(pit){g=[[L,0],[-pitHalf-run,0],[-pitHalf,-I.depth],[pitHalf,-I.depth],[pitHalf+run,0],[Rr,0],[Rr,bot-5000],[L,bot-5000]];
+    }
+  else{g=[];for(let i=0;i<=160;i++){const x=L+(Rr-L)*i/160;g.push([x,gy(x)])}g.push([Rr,bot-5000],[L,bot-5000])}
+  const fl=[];for(let i=0;i<=160;i++){const x=L+(Rr-L)*i/160;fl.push([x,base(x)])}
+  const dy=x=>I.tf?base(x)+p.hRef:p.hRef;
+  // every flight line whose coverage reaches the view
+  const lines=[];for(let m=-60;m<=60;m++){const x=m*p.r.sp,w0=p.sw/2*(dy(x)-ground(x));if(x+w0>L&&x-w0<Rr&&(!I.corr||Math.abs(m)<=(p.r.n-1)/2+0.01))lines.push({m,x,w0})}
+  if(I.corr&&p.r.n%2===0)lines.forEach(l=>{l.x+=p.r.sp/2});
+  const mid=lines.reduce((a,b)=>Math.abs(b.x)<Math.abs(a.x)?b:a,lines[0]);
+  const t=(x,y,txt,a='end',c=C.ink,wt=400,sz=13)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}" font-weight="${wt}" font-size="${sz}">${txt}</text>`;
+  const tb=(x,y,txt,a='start',c=C.ink,wt=500,sz=13)=>{const w=txt.length*sz*0.56,x0=a==='middle'?x-w/2:a==='end'?x-w:x;return `<rect x="${x0-5}" y="${y-sz}" width="${w+10}" height="${sz+7}" rx="5" fill="${C.figbg}" opacity=".88"/>`+t(x,y,txt,a,c,wt,sz)};
+  const C={};{const pr=document.createElement('span');pr.style.display='none';fig.appendChild(pr);['co','ink','mut','line','earth','cut','sun','amb','ok','bg','figbg'].forEach(n=>{pr.style.color=`var(--${n})`;C[n]=getComputedStyle(pr).color});pr.remove()}
+  let out=`<style>text{stroke:none}</style>`;
+  // sun gauge
+  {const rr=Math.min(W<560?26:40,(Y(p.hRef)-20)*0.8),ox=W-16,oy=6+rr,ang=Math.max(0,Math.min(90,p.el))*R,sx=ox-Math.cos(ang)*rr,sy=oy-Math.sin(ang)*rr;
+   if(rr>10)out+=`<path d="M${ox-rr},${oy} A${rr},${rr} 0 0 1 ${ox},${oy-rr}" fill="none" stroke="${C.line}" stroke-width="2"/><line x1="${ox-rr-6}" x2="${ox+4}" y1="${oy}" y2="${oy}" stroke="${C.mut}"/><line x1="${ox}" y1="${oy}" x2="${sx}" y2="${sy}" stroke="${C.sun}" stroke-width="2"/><circle cx="${sx}" cy="${sy}" r="6" fill="${p.el>0?C.sun:C.mut}"/>`+t(ox-rr-10,oy-2,p.el>0?`Sun ${p.el.toFixed(0)}°`:'Sun down','end',C.amb,600)}
+  // flight line
+  out+=I.tf?`<path d="M${fl.map(q=>X(q[0])+','+Y(q[1]+p.hRef)).join(' L')}" fill="none" stroke="${C.co}" stroke-dasharray="2 4"/>`:`<line x1="0" x2="${W}" y1="${Y(p.hRef)}" y2="${Y(p.hRef)}" stroke="${C.co}" stroke-dasharray="2 4"/>`;
+  // one highlighted coverage fan (middle line); neighbours as thin edges only
+  const hit=(x0,y0,sd)=>{const r=p.sw/2;let lo=0,hi=y0-bot+20;for(let q=0;q<40;q++){const m=(lo+hi)/2;if(y0-m>ground(x0+sd*r*m))lo=m;else hi=m}return [x0+sd*r*hi,y0-hi]};
+  lines.forEach(l=>{const A=[l.x,dy(l.x)],Lh=hit(A[0],A[1],-1),Rh=hit(A[0],A[1],1),ax=X(A[0]),ay=Y(A[1]);
+    if(l===mid){const tp=[];for(let i=0;i<=48;i++){const x=Lh[0]+(Rh[0]-Lh[0])*i/48;tp.push(X(x)+','+Y(Math.min(ground(x),A[1])))}
+      out+=`<path d="M${ax},${ay} L${X(Lh[0])},${Y(Lh[1])} L${tp.join(' L')} L${X(Rh[0])},${Y(Rh[1])}Z" fill="${C.co}" opacity=".2"/><path d="M${X(Lh[0])},${Y(Lh[1])} L${ax},${ay} L${X(Rh[0])},${Y(Rh[1])}" fill="none" stroke="${C.co}" stroke-width="1.6"/><path d="M${tp.join(' L')}" fill="none" stroke="${C.co}" stroke-width="3" opacity=".75"/>`}
+    else if(Math.abs(l.m-mid.m)<=2)out+=`<path d="M${X(Lh[0])},${Y(Lh[1])} L${ax},${ay} L${X(Rh[0])},${Y(Rh[1])}" fill="none" stroke="${C.co}" stroke-width="1.2" stroke-dasharray="5 4" opacity="${Math.abs(l.m-mid.m)===1?.5:.25}"/>`});
+  out+=`<path d="M${g.map(q=>X(q[0])+','+Y(q[1])).join(' L')}Z" fill="${C.earth}"/>`+(pit?`<path d="M${X(-pitHalf-run)},${Y(0)} L${X(-pitHalf)},${Y(-I.depth)} M${X(pitHalf)},${Y(-I.depth)} L${X(pitHalf+run)},${Y(0)}" stroke="${C.cut}" stroke-width="3"/>`:`<path d="M${g.slice(0,161).map(q=>X(q[0])+','+Y(q[1])).join(' L')}" fill="none" stroke="${C.cut}" stroke-width="3"/>`)+pile;
+  if(showPile){const top=b0+PH,ML=[PX-PB/2,b0+PH/2],MR=[PX+PB/2,b0+PH/2],th=p.sw/2;let nL=0,nR=0,rays='';
+    out+=`<path d="M${X(PX-PB)},${Y(b0)} L${X(PX)},${Y(top)} L${X(PX+PB)},${Y(b0)}Z" fill="${C.cut}"/>`;
+    lines.forEach(l=>{const D=[l.x,dy(l.x)];
+      const see=(M,sd)=>{if(Math.abs(D[0]-M[0])>th*(D[1]-M[1]))return false;const yl=sd<0?b0+(D[0]-(PX-PB))*PH/PB:b0+((PX+PB)-D[0])*PH/PB;return D[1]>yl};
+      [[ML,-1],[MR,1]].forEach(([M,sd])=>{if(see(M,sd)){sd<0?nL++:nR++;rays+=`<line x1="${X(D[0])}" y1="${Y(D[1])}" x2="${X(M[0])}" y2="${Y(M[1])}" stroke="${C.amb}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".85"/>`}})});
+    out+=rays+`<circle cx="${X(ML[0])}" cy="${Y(ML[1])}" r="3" fill="${C.amb}"/><circle cx="${X(MR[0])}" cy="${Y(MR[1])}" r="3" fill="${C.amb}"/>`;
+    const txt=`Pile sides seen by ${nL} and ${nR} lines`,tw=txt.length*6.6,nar=W<560,rx=nar?W-8-tw:X(PX+PB)+8,ry=nar?Y(b0+PH)-24:Y(b0+PH*0.6),fits=rx+tw<W;
+    out+=`<rect x="${fits?rx-4:X(PX-PB)-tw-12}" y="${ry-13}" width="${tw+8}" height="18" rx="4" fill="${C.figbg}" opacity=".9"/>`+t(fits?rx:X(PX-PB)-8,ry,txt,fits?'start':'end',C.amb,600,12)}
+  // drones
+  out+=lines.filter(l=>X(l.x)>-10&&X(l.x)<W+10).map(l=>{const big=l===mid;return `<g transform="translate(${X(l.x)},${Y(dy(l.x))})">${big?`<ellipse cx="-19" cy="-8" rx="10" ry="2.2" fill="${C.mut}" opacity=".55"/><ellipse cx="19" cy="-8" rx="10" ry="2.2" fill="${C.mut}" opacity=".55"/><path d="M-19,-7 V-3 H19 V-7" fill="none" stroke="${C.ink}" stroke-width="2.4" stroke-linejoin="round"/><rect x="-9" y="-6" width="18" height="8" rx="3.5" fill="${C.ink}"/><path d="M-6,2 L-10,10 M6,2 L10,10" stroke="${C.ink}" stroke-width="1.6" stroke-linecap="round"/><rect x="-4.5" y="2" width="9" height="7" rx="2" fill="${C.co}"/><circle cy="5.5" r="1.8" fill="${C.figbg}"/>`:`<circle r="3.5" fill="${C.co}" opacity=".75"/>`}</g>`}).join('');
+  out+=t(12,Y(p.hRef)-12,W<560?`${n0(p.hRef)} ft · lines ${n0(p.r.sp)} ft apart`:`${n0(p.hRef)} ft ${I.tf?'above ground, following terrain':'above highest ground'} · lines ${n0(p.r.sp)} ft apart${p.cross?' · plus 90° pass':''}`,'start',C.co,600);
+  // coverage band: one strip per line, then how many lines see each spot
+  const y0=SH+6,vis=lines.slice().sort((a,b)=>a.x-b.x),rows=rowsN,rh=6,gap=3;
+  out+=`<rect x="0" y="${SH}" width="${W}" height="${BAND}" fill="${C.bg}" opacity=".7"/><line x1="0" x2="${W}" y1="${SH}" y2="${SH}" stroke="${C.line}"/>`;
+  const cnt=[],step=3;for(let px=0;px<=W;px+=step){const x=(px-cx)/k;cnt.push(lines.filter(l=>Math.abs(x-l.x)<=l.w0).length)}
+  const core=cnt.slice(Math.floor(cnt.length*0.2),Math.ceil(cnt.length*0.8)),cmin=Math.min(...core),cmax=Math.max(...core);
+  out+=t(12,y0+12,'Coverage on the ground, one strip per flight line','start',C.mut,500,12);
+  vis.forEach((l,i)=>{const r=((i%rows)+rows)%rows,yy=y0+20+r*(rh+gap),a=Math.max(0,X(l.x-l.w0)+2),b=Math.min(W,X(l.x+l.w0)-2);if(b>a)out+=`<rect x="${a}" y="${yy}" width="${b-a}" height="${rh}" rx="3" fill="${C.co}" opacity="${l===mid?.95:.45}"/>`});
+  const ys=y0+22+rows*(rh+gap);
+  cnt.forEach((c,i)=>{if(c)out+=`<rect x="${i*step}" y="${ys}" width="${step+0.5}" height="14" fill="${C.ok}" opacity="${Math.min(1,0.18+0.82*c/Math.max(1,cmax))}"/>`});
+  const lab=`Each spot seen by ${cmin===cmax?cmin:cmin+'–'+cmax} lines · ${I.corr?p.r.n+' lines':p.side+'% side overlap'}`;
+  out+=t(12,ys+31,lab,'start',C.ok,600,13);
+  // overlap labels in the scene
+  if(I.tf)out+=tb(W/2,Y(-I.relief)+20,`Ground ${n0(p.hRef)} ft below everywhere`,'middle');
+  else{const flatish=!I.corr&&TT!=='pit'&&TT!=='piles'&&I.relief<20;
+    if(!(flatish&&W<560))out+=tb(12,Y(0)-8,flatish?`Ground about ${n0(p.hRef)} ft below`:`${TT==='corridor'?`Road ${n0(I.cwid)} ft wide ·`:TT==='piles'?'Pile tops':TT==='pit'?'Rim':'Highest ground'} ${n0(p.hRef)} ft below`,'start');
+    if(!I.corr&&!flatish)out+=tb(W/2,Math.min(SH-6,Y(-I.relief)+18),`${TT==='piles'?'Yard floor':TT==='pit'?'Pit floor':'Lowest ground'} ${n0(p.hFloor)} ft below${W<560?'':' · wider strips, more overlap'}`,'middle')}
+  s.innerHTML=out;
+}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));
+
+let recMode='photo',tgt=null;
+const GN=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'];
+function cands(I,md,p){const c=[],sd=sunDay(I.day||today()),setv=(id,v)=>{const e=$(id);if(e.type==='checkbox')e.checked=v;else e.value=v};
+  if(I.hAbove>150)c.push({lab:'Fly the Maximum tier at 150 ft',mod:o=>{o.tier='max';o.hAbove=150},ap:()=>{setv('tier','max');setv('hAbove',150)}});
+  if(I.hAbove>125)c.push({lab:'Fly lower, at 125 ft',mod:o=>{o.tier='max';o.hAbove=125},ap:()=>{setv('tier','max');setv('hAbove',125)}});
+  const [hh,mi]=(I.time||'11:00').split(':').map(Number),nm=sd.noon.getHours()*60+sd.noon.getMinutes(),nt=`${pad2(sd.noon.getHours())}:${pad2(Math.round(sd.noon.getMinutes()/5)*5%60)}`;
+  if(md==='photo'&&Math.abs(hh*60+mi-nm)>45&&I.lux==null)c.push({lab:`Fly near ${clk(sd.noon)}, when the sun is highest`,mod:o=>{o.time=nt},ap:()=>setv('time',nt)});
+  if(I.frost)c.push({lab:'Wait for the frost to burn off',mod:o=>{o.frost=false},ap:()=>setv('frost',false)});
+  if(I.wet)c.push({lab:'Wait for the ground to dry',mod:o=>{o.wet=false},ap:()=>setv('wet',false)});
+  if(I.dust)c.push({lab:'Fly before hauling starts, or pause the trucks',mod:o=>{o.dust=false},ap:()=>setv('dust',false)});
+  if(p.ckeep)c.push({lab:'Turn the lines into the wind',mod:o=>{o.keepAng=false},ap:()=>setv('keepAng',false)});
+  if(I.keep&&p.changed)c.push({lab:`Use the recommended camera (${p.rap===4?'f/4':'f/2.8'} at 1/${p.rsh})`,mod:o=>{o.keep=false},ap:()=>setv('keep',false)});
+  if(p.gw>15)c.push({lab:'Wait for wind under 10 mph, gusts under 15, at flight height',mod:o=>{o.wind=7;o.gust=12;o.gWind=null;o.gGust=null},ap:()=>{setv('wind',7);setv('gust',12);setv('gWind','');setv('gGust','')}});
+  if(md==='photo'&&I.sky==='partly')c.push({lab:'Wait for steady overcast',mod:o=>{o.sky='over'},ap:()=>setv('sky','over')});
+  if(md==='photo'&&I.sky==='smoke')c.push({lab:'Wait for the smoke to clear',mod:o=>{o.sky='thin'},ap:()=>setv('sky','thin')});
+  c.push({lab:md==='photo'?'Fly lidar instead (uses credits)':'Fly photogrammetry instead',md:md==='photo'?'lidar':'photo',mod:()=>{},ap:()=>{mode=md==='photo'?'lidar':'photo'}});
+  return c}
+function improve(I,md,p,g){const c=cands(I,md,p),res=[];
+  const ev=set=>{const o={...I};let m=md;set.forEach(x=>{x.mod(o);if(x.md)m=x.md});derive(o);const q=plan(o,m);return {set,q}};
+  const combos=[];c.forEach((a,i)=>{combos.push([a]);c.slice(i+1).forEach(b=>{if(!(a.md&&b.md))combos.push([a,b])})});
+  c.forEach((a,i)=>c.slice(i+1).forEach((b,j)=>c.slice(i+j+2).forEach(d=>{if([a,b,d].filter(x=>x.md).length<2)combos.push([a,b,d])})));
+  const all=combos.map(ev),hit=all.filter(r=>!r.q.stop&&r.q.grade<=g);
+  hit.sort((x,y)=>x.set.length-y.set.length||x.q.time-y.q.time||x.q.acc-y.q.acc);
+  hit.forEach(r=>{if(res.length<3&&!res.some(k=>k.set.every(z=>r.set.includes(z))))res.push(r)});
+  const best=all.filter(r=>!r.q.stop).sort((x,y)=>x.q.acc-y.q.acc)[0];
+  return {res,best}}
+function showWhen(I,md,p){const box=$('when');
+  const luxNow=I.lux!=null;if(md==='lidar')p=plan(I,'photo');
+  const sd=sunDay(I.day||today());if(!sd.set||!sd.from){box.hidden=true;return}
+  const [y,mo,dd]=(I.day||today()).split('-').map(Number),start=new Date(y,mo-1,dd,7,0),end=new Date(y,mo-1,dd,18,0);
+  const pts=[];for(let t=new Date(start);t<=end;t=new Date(t.getTime()+15*60000)){const hh=pad2(t.getHours()),mm=pad2(t.getMinutes()),o=derive({...I,lux:null,time:`${hh}:${mm}`});const q=plan(o,'photo');pts.push({t,s:`${hh}:${mm}`,g:q.stop?6:q.grade,acc:q.acc})}
+  // whole-flight grade: worst slot from takeoff to landing, battery swaps included
+  const dur=p.time+p.sets*4+(p.sets-1)*6,span=Math.max(1,Math.ceil(dur/15));
+  const fl=pts.map((x,i)=>{const seg=pts.slice(i,i+span+1);if(i+span>=pts.length)return {...x,fg:6,facc:9};return {...x,fg:Math.max(...seg.map(z=>z.g)),facc:Math.max(...seg.map(z=>z.acc))}});
+  const nd=x=>Math.abs(x.t-sd.noon),ok=fl.filter(x=>x.fg<6);
+  const best=ok.length?ok.reduce((a,b)=>(b.fg<a.fg||(b.fg===a.fg&&(b.facc<a.facc-0.002||(Math.abs(b.facc-a.facc)<=0.002&&nd(b)<nd(a)))))?b:a):null;
+  const [ch,cm]=(I.time||'11:00').split(':').map(Number),cur=new Date(y,mo-1,dd,ch,cm);
+  let ci=fl.findIndex(x=>x.t>=cur);if(ci<0)ci=fl.length-1;const mine=fl[ci];
+  const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'];
+  const win=g=>{const xs=fl.filter(x=>x.fg<=g);return xs.length?[xs[0],xs[xs.length-1]]:null};
+  const pos=d=>Math.max(0,Math.min(100,(d-start)/(end-start)*100));
+  const better=best&&(best.fg<mine.fg||best.facc<mine.facc*0.9);
+  const bw=best?win(best.fg):null,inWin=bw&&cur>=bw[0].t&&cur<=bw[1].t;
+  const durTxt=tm(dur);
+  let head;
+  if(!best)head=`<b>No good photo window today</b><p>Light never holds for a ${durTxt} photo flight at these settings. Fly lidar.</p>`;
+  else if(better)head=`<b>${inWin?'Your start works, but':'Move your start:'} best start ${clk(best.t)}</b><p>This flight runs about ${durTxt} with battery swaps. Starting at ${clk(cur)} it grades ${G[mine.fg]} from takeoff to landing; starting at ${clk(best.t)} it grades ${G[best.fg]} (±${best.facc.toFixed(3)} ft). <strong>To stay ${G[best.fg]} the whole flight, take off between ${clk(bw[0].t)} and ${clk(bw[1].t)}.</strong>${md==='lidar'&&best.fg<=3?' Flying then lets you use photogrammetry and save the lidar credits.':''}</p><button class="use" id="useBest">Use ${clk(best.t)}</button> <button class="use" id="useEarly" style="background:var(--bg);color:var(--co);border:1px solid var(--co)">Earliest: ${clk(bw[0].t)}</button>`;
+  else head=`<b>Good start: ${clk(cur)}</b><p>This flight runs about ${durTxt} with battery swaps and stays ${G[mine.fg]} from takeoff to landing. Take off by ${clk(bw[1].t)} to keep it that way.</p>`;
+  // start windows for each grade worth flying
+  let prevW='';const rows=[1,2,3].map(g=>{const w=win(g);if(!w)return '';const k=w[0].s+w[1].s;if(k===prevW)return '';prevW=k;return `<tr><td>${G[g]}${g>1?' or better':''}</td><td>${clk(w[0].t)} – ${clk(w[1].t)}</td></tr>`}).join('');
+  box.hidden=false;box.className='when'+(better?' better':'');
+  box.innerHTML=head+(rows?`<table style="margin:4px 0 2px;font-size:13.5px"><thead><tr><th>Whole flight stays</th><th>Take off between</th></tr></thead><tbody>${rows}</tbody></table>`:'')+
+    `<div class="tlw"><div class="tl">${fl.map(x=>`<i class="g${x.fg}" title="Take off ${clk(x.t)}: ${G[x.fg]} for the whole flight"></i>`).join('')}</div>`+
+    `<span class="tlm" style="left:${pos(cur)}%;top:-17px;color:var(--ink)">You</span>`+(better?`<span class="tlm" style="left:${pos(best.t)}%;top:-17px;color:var(--amb)">Best</span>`:'')+
+    `</div><div class="tlax"><span>7 AM</span><span>Noon</span><span>6 PM</span></div><p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Color = whole-flight grade if you take off at that time (about ${durTxt} with swaps), assuming today's sky, wind and ground hold.${luxNow?' Your lux reading counts only for right now; other times use sun angle and sky.':''}${md==='lidar'?' Shown for a photo flight, so you can see when photos would work instead of lidar.':''}</p>`;
+  if($('useBest'))$('useBest').onclick=()=>{$('time').value=best.s;render()};
+  if($('useEarly'))$('useEarly').onclick=()=>{$('time').value=bw[0].s;render()}}
+function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
+  if(tgt>=p.grade){box.innerHTML=`<h3>${GN[tgt]}<button id="impX">Close</button></h3><p style="margin:0">This flight already grades ${GN[p.grade]}, which is ${tgt===p.grade?'this grade':'better than '+GN[tgt]}.</p>`}
+  else{const {res,best}=improve(I,md,p,tgt);
+    const li=r=>`<li><b>${r.set.map(x=>x.lab).join(' + ')}</b><small>${GN[r.q.grade]}, about ±${r.q.acc.toFixed(3)} ft · flight ${tm(p.time)} → ${tm(r.q.time)}${r.q.sets!==p.sets?` · ${r.q.sets} battery sets`:''}</small><button class="ap">Apply</button></li>`;
+    box.innerHTML=`<h3>What it takes to reach ${GN[tgt]}<button id="impX">Close</button></h3>`+(res.length?`<ol>${res.map(li).join('')}</ol>`:`<p style="margin:0 0 6px">${GN[tgt]} isn't reachable with the changes you can make today.</p>`+(best&&best.q.acc<p.acc-0.001?`<p style="margin:0 0 4px">Closest you can get:</p><ol>${li(best)}</ol>`:''));
+    const list=res.length?res:best?[best]:[];box.querySelectorAll('.ap').forEach((b,i)=>b.onclick=()=>{list[i].set.forEach(x=>x.ap());tgt=null;render()})}
+  if($('impX'))$('impX').onclick=()=>{tgt=null;render()}}
+const cur=()=>mode==='auto'?recMode:mode;
+function render(){
+  const I=read();
+  try{localStorage.setItem('fsp4',JSON.stringify({...I,_mode:mode,_day:today(),_wx:wxToday}))}catch(e){}
+  ['mAuto','mPho','mLid'].forEach((id,i)=>$(id).setAttribute('aria-pressed',mode===['auto','photo','lidar'][i]));
+  const cr=I.corr;document.querySelectorAll('.aOnly').forEach(e=>e.hidden=cr);document.querySelectorAll('.cOnly').forEach(e=>e.hidden=!cr);
+  $('reliefLbl').textContent=I.terrain==='piles'?'Tallest pile (ft)':I.terrain==='pit'?'Pit depth (ft)':'Elevation change (ft)';
+  {const o=$('metarOut'),m=I.met;if(!m)o.textContent='From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.';else if(!m.ok)o.textContent='Couldn\'t read that METAR. Check it was pasted whole.';else{const sk={clear:'clear',thin:'thin cloud or haze',partly:'partly cloudy',over:'overcast',heavy:'heavy overcast',smoke:'smoke'};o.textContent=`Read: ${m.stn||'station'}${m.at?' at '+clk(m.at):''}${m.age!=null?` (${m.age<90?Math.max(0,Math.round(m.age))+' min':Math.round(m.age/60)+' hr'} old)`:''}${m.wind!=null?(m.sfc<1?' · wind calm':` · wind ${m.dirDeg!=null?m.dirDeg+'°':'variable'} ${n0(m.sfc)} mph${m.sfcG?' gusting '+n0(m.sfcG):''}`):''}${m.temp!=null?` · ${m.temp} °F`:''}${m.sky?' · '+sk[m.sky]:''}${m.ceil!=null?` · ceiling ${n0(m.ceil)} ft`:''}${m.vis!=null?` · visibility ${m.vis} SM`:''}${m.precip?' · precipitation':''}. Filled in the sky, wind, gusts, direction, temperature and precipitation boxes; change any box to override it${I.gWind!=null||I.gGust!=null||I.gTemp!=null?'. Your Kestrel readings override wind and temperature':''}.`}}
+  $('tsWrap').hidden=!!I.tf;
+  const ph=plan(I,'photo'),ld=plan(I,'lidar');
+  const usePhoto=ph.grade<=3||ph.grade<=ld.grade;recMode=usePhoto?'photo':'lidar';
+  const why=ph.w.filter(x=>x[0]==='r').map(x=>x[1].split(/[.:]/)[0].toLowerCase());
+  const md=cur(),p=md==='photo'?ph:ld;$('kOut').textContent=(p.wsrc?`Using your field readings${I.kUnit==='kt'?' (converted from knots)':''}: `:'No field readings: ')+p.wtxt;Object.assign(I,{tf:p.I.tf,depth:p.I.depth});$('tsWrap').hidden=!!I.tf;
+  $('rec').innerHTML=`<div><b>${mode==='auto'?'Fly ':'Recommended: '}${usePhoto?'photogrammetry':'lidar'}</b><span>${usePhoto?(ph.grade<=3?'Conditions support photos and processing is unlimited. Save the lidar credits.':'Photos are marginal, but lidar wouldn\'t do better. Fly photos and watch the checkpoint report.'):`Photos won't hold accuracy right now${why.length?' ('+why.join('; ')+')':''}. Worth the lidar credits.`}</span></div>`+(mode!=='auto'&&recMode!==mode?`<button id="recBtn">Switch to ${usePhoto?'photogrammetry':'lidar'}</button>`:'');
+  if($('recBtn'))$('recBtn').onclick=()=>{mode='auto';render()};
+  const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GR=['','≤ 0.045 ft','≤ 0.07 ft','≤ 0.10 ft','≤ 0.14 ft','> 0.14 ft','stop'];
+  const scale=`<div class="scale">${G.slice(1).map((g,i)=>`<i role="button" tabindex="0" data-g="${i+1}" title="What it takes to reach ${g}" class="t${i+1}${p.grade===i+1?' on':''}${tgt===i+1?' sel':''}">${g}<small>${GR[i+1]}</small></i>`).join('')}</div><div class="imp" id="imp" ${tgt?'':'hidden'}></div>`;
+  $('verdict').className='verdict g'+p.grade;
+  $('verdict').innerHTML=(p.stop?`<b>Do not fly</b><span>See the red items in the conditions check.</span>`:`<b>${G[p.grade]}: about ±${p.acc.toFixed(3)} ft vertical</b><span>${p.lid?'LiDAR':'Photogrammetry'} at ${n0(p.hRef)} ft, ${p.v} mph, about ${tm(p.time)}.</span>`)+scale;
+  $('verdict').querySelectorAll('.scale i').forEach(el=>{const go=()=>{tgt=+el.dataset.g;render()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  showImp(I,md,p);
+  showWhen(I,md,p);
+  // camera callout
+  const cam=$('cam');
+  if(p.changed||p.evc!=='0'){cam.hidden=false;cam.className='cam'+(I.keep&&p.changed?' keep':'');
+    const nm=`${p.rap===4?'f/4':'f/2.8'} at 1/${p.rsh}`;
+    let why2=p.rsh<1000?`Propeller's cloudy-day setting: 1/800 lets in 25% more light than 1/1000, bringing ISO from about ${n0(p.base)} to about ${n0(p.base*0.8)}. Speed drops automatically to keep blur at 1 px.`:p.rsh>1000?`Bright enough for 1/${p.rsh} at ISO 400 or less. Same sharpness at up to ${n0(p.blurLim*gsd(p.hRef)*p.rsh/12*M)} mph instead of ${n0(p.blurLim*gsd(p.hRef)*1000/12*M)} mph, so ${p.lid?'sharper colors':'shorter flights'} with no accuracy cost.`:p.rap!==4?`Too dark for f/4 at 1/1000 (about ISO ${n0(p.base)}). Opening to f/2.8 brings it to about ISO ${n0(p.base/2)} and keeps the shutter at 1/1000.`:'';
+    cam.innerHTML=(p.changed?(I.keep?`<b>Keeping 1/1000 at f/4</b><p>Recommended was ${nm}. ${why2}</p>`:`<b>Camera change: ${nm}</b><p>${why2} Tick "Keep 1/1000 at f/4" to stay on the baseline.</p>`):'')+(p.evc!=='0'?`<p><strong>Exposure ${p.evc} EV.</strong> ${p.evc.startsWith('-')?'Bright sun: keeps light fines and concrete from blowing out.':'Dim light: lifts shadows a little.'}</p>`:'');}
+  else cam.hidden=true;
+  const isoBad=!p.lid&&p.iso>+I.isoCap;
+  $('kf').innerHTML=[
+    [`${p.v} mph`,'Speed',`top allowed ${p.vmax} mph`,''],
+    [`${n0(p.hRef)} ft`,'Height',I.tf?'terrain follow on':'constant height',''],
+    [I.corr?`${p.r.n} lines`:`${p.side}%${p.cross?' + X':''}`,I.corr?'Flight lines':'Side overlap',p.cross?'cross-hatch added':`forward ${p.fwd}%`,''],
+    [`1/${p.sh} f/${p.ap===4?'4':'2.8'}`,'Camera',`ISO about ${n0(Math.max(100,p.iso))}`,isoBad?'bad':p.iso>400?'amb':'ok'],
+    [tm(p.time),'Flight time',`${p.short?'short of':'meets'} ${I.minT} min · ${p.sets} battery set${p.sets>1?'s':''}`,p.short?'bad':'ok'],
+    p.lid?[`${n0(p.dens)}`,'Points per ft²',`minimum ${I.target}`,p.dens<I.target?'bad':'']:[`${p.blur.toFixed(2)} px`,'Photo blur',`target ${p.blurLim} px`,p.blur>p.blurLim+.01?'bad':'ok']
+  ].map(a=>`<div><b class="${a[3]}">${a[0]}</b><span>${a[1]}</span><small>${a[2]}</small></div>`).join('');
+  {const GN2=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GC=['','#0a5c2f','#0b7a3e','#1240e0','#b25e00','#e0531a','#d0021b'];
+   const H=n0(I.hAbove),kfx=hf(I.hAbove,6),wc=p.gw>25||p.wm>20?['no','Too windy']:p.wm>=15||p.gw>20?['fence','On the fence']:['ok','Wind OK'];
+   const lvl=p.dsrc?3:(I.gWind!=null||I.gGust!=null)?2:1,f=v=>v==null?'–':n0(v);
+   const met=I.met&&I.met.ok?`${I.met.stn||'METAR'}: ${f(I.met.wind)} gusting ${f(I.met.gust!=null?I.met.gust:I.met.wind)} mph at ${H} ft`:I.wxToday?`Wind boxes: ${f(I.wind)} gusting ${f(I.gust)} mph`:'Not pasted yet, using a light-wind default';
+   const kes=I.gWind!=null||I.gGust!=null?`${f(I.gWind!=null?I.gWind*kfx:null)} gusting ${f(I.gGust!=null?I.gGust*kfx:null)} mph at ${H} ft`:'No reading';
+   const dro=p.dsrc?`${f(I.dWind)} gusting ${f(I.dGust)} mph`:'No reading';
+   $('wLad').innerHTML=[[1,'METAR',met],[2,'Kestrel',kes],[3,'Drone',dro]].map(r=>`<div class="${r[0]===lvl?'use':''}"><b>${r[1]}</b><span>${r[2]}</span><em>${r[0]===lvl?'in use':r[0]>lvl?'':'overridden'}</em></div>`).join('')+`<div class="use" style="grid-template-columns:1fr auto"><span>At ${H} ft: <b>${n0(p.wm)} mph, gusts ${n0(p.gw)}</b></span><span class="wc ${wc[0]}">${wc[1]}</span></div>`;
+   $('sbar').firstElementChild.innerHTML=`<span class="gp" style="background:${GC[p.grade]}">${GN2[p.grade]}</span><span class="wc ${wc[0]}">${wc[1]}: ${n0(p.wm)} / ${n0(p.gw)} mph</span><span class="st"><b>${p.v} mph</b></span><span class="st x"><b>${I.corr?p.r.n+' lines':p.side+'/'+p.fwd}</b></span><span class="st x"><b>${tm(p.time)}</b></span><button class="go" id="sbGo" type="button">Results</button>`;
+   $('sbGo').onclick=()=>{$('rec').scrollIntoView({behavior:'smooth',block:'start'})}}
+  {const v=Math.max(100,p.iso),lp=x=>Math.max(0,Math.min(100,Math.log2(x/100)/Math.log2(6400/100)*100));
+   const segs=[[100,200,'Best','#0a5c2f'],[200,400,'Target','#0b7a3e'],[400,800,'Caution','#b25e00'],[800,6400,'Bad','#d0021b']];
+   const zone=v<=200?'Best':v<=400?'Target':v<=800?'Caution':'Bad';
+   $('iso').innerHTML=`<h3>ISO guide <span>Expected about ISO ${n0(v)}: ${zone}${p.lid?' (affects point colors only, not lidar accuracy)':''}</span></h3><div class="isow"><div class="isob">${segs.map(z=>`<div style="flex:${lp(z[1])-lp(z[0])};background:${z[3]}">${z[2]}</div>`).join('')}</div><span class="isom" style="left:${lp(v)}%">You</span></div><div class="isoax">${[100,200,400,800,1600,3200,6400].map(x=>`<span style="left:${Math.min(97,Math.max(3,lp(x)))}%">${x}</span>`).join('')}</div><p><strong>Best</strong> 100–200: native, cleanest photos. <strong>Target</strong> 200–400: where Propeller gets its best results. <strong>Caution</strong> 400–800: usable, more noise; fly nearer midday or use 1/800. <strong>Bad</strong> over 800: Propeller warns on upload (errors over 6400); fly lidar or wait for better light.</p>`}
+  $('steps').innerHTML=p.steps.map(s=>`<li><span>${s}</span></li>`).join('');
+  $('rtTitle').textContent=`FlightHub 2 settings · ${p.lid?'LiDAR':'Photogrammetry'} · ${cr?'Linear Route':'Area Route'}`;
+  $('tbl').innerHTML='<thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody>'+rows(p,I).map(r=>`<tr class="${r[2]?'chg':''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</tbody>';
+  $('warn').innerHTML=p.w.map(a=>`<li class="${a[0]}">${a[1]}</li>`).join('');
+  $('p107').hidden=p.hFloor<=400;$('p107').textContent=`Note: the lowest ground is ${n0(p.hFloor)} ft below the drone, above the FAA Part 107 400 ft AGL limit.`;
+  draw();
+}
+const RD={flat:10,rolling:40,mountain:150,pit:100,piles:40,corridor:10};
+$('metar').addEventListener('input',()=>{const m=parseMetar($('metar').value,Math.max(30,+$('hAbove').value||200));if(m&&m.ok){
+  if(m.sky)$('sky').value=m.sky;if(m.wind!=null){$('wind').value=m.wind;$('gust').value=m.gust!=null?m.gust:m.wind}
+  if(m.dir!==undefined)$('wdir').value=m.dir;if(m.temp!=null)$('temp').value=m.temp;$('precip').checked=!!m.precip}});
+['sky','wind','gust','temp','wdir','precip','metar'].forEach(k=>$(k).addEventListener('input',()=>{wxToday=true},true));
+F.forEach(k=>$(k).addEventListener('input',render));
+$('terrain').addEventListener('input',()=>{if($('terrain').value!=='corridor')$('relief').value=RD[$('terrain').value];render()});
+$('tier').addEventListener('input',()=>{$('hAbove').value=$('tier').value==='max'?150:200;render()});
+$('mAuto').onclick=()=>{mode='auto';render()};$('mPho').onclick=()=>{mode='photo';render()};$('mLid').onclick=()=>{mode='lidar';render()};
+$('now').onclick=()=>{$('day').value=today();$('time').value=nowT();render()};
+{let armT=null;const cb=$('clearAll');
+ cb.onclick=()=>{if(!cb.classList.contains('arm')){cb.classList.add('arm');cb.textContent='Tap again to clear everything';armT=setTimeout(()=>{cb.classList.remove('arm');cb.textContent='Clear all and start a new flight'},4000);return}
+  clearTimeout(armT);try{localStorage.removeItem('fsp4')}catch(e){}
+  setVals({...D,day:today(),time:nowT()});mode='auto';tgt=null;
+  cb.classList.remove('arm');cb.textContent='Cleared. Defaults loaded, time set to now';render();window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(()=>cb.textContent='Clear all and start a new flight',2500)}}
+$('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
+render();
+}
+</script>
+
+<div id="upd" style="position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0c1e4f;color:#fff;font:600 14px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:99;display:none">Planner updated</div>
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update(),15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})});
+  let had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const u=document.getElementById('upd');u.style.display='block';setTimeout(()=>location.reload(),1200)});
+}
+</script>
+<p style="text-align:center;font:12px Inter,system-ui,sans-serif;color:#8a93a8;margin:0 0 24px">Version 20261211-123300</p>
+</body></html>

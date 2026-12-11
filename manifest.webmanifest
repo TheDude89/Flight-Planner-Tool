@@ -1,0 +1,16 @@
+{
+  "name": "Flight Settings Planner",
+  "short_name": "Flight Planner",
+  "description": "Drone survey settings for the Matrice 400 and Zenmuse L3: height, speed, overlap, camera and wind go/no-go.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f5f9",
+  "theme_color": "#0c1e4f",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
