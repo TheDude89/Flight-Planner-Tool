@@ -13,3 +13,6 @@ Hosted on GitHub Pages. Every push to `main` updates all installed copies the ne
 
 ## Updating
 `python3 build.py <planner.html>` rebuilds `index.html` and stamps a new version into `sw.js`, then commit and push.
+
+## Working on it
+See `CLAUDE.md`. Source is `src/flight-planner.html`; tests are in `tests/`. Nothing goes live until `build.py` runs and `main` is pushed.

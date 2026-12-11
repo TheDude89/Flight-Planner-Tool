@@ -1,0 +1,28 @@
+# Flight Settings Planner: instructions for Claude
+
+Owner: Colten Wilson, Nampa Paving & Asphalt (NPA). Crew flies a DJI Matrice 400 + Zenmuse L3, plans in DJI FlightHub 2, processes in Propeller.
+
+## Rules
+- **Never roll out without Colten's explicit approval.** Rolling out = publishing the Claude artifact or pushing a new `index.html`/`sw.js` to `main`. Work on a branch until he says go.
+- When he approves, update **both**: the Claude artifact (https://claude.ai/artifact/MtCC4KkYwFiK4ct5Yu7ZRM) and this repo (`python3 build.py src/flight-planner.html`, commit, push `main`). Keep the artifact link live; don't retire it.
+- Keep the Operator Manual (Claude Doc https://claude.ai/artifact/DXuqFRtFmW3khSqJDn5zCv) in step with planner changes.
+- Ask decisions in chat with multiple-choice questions, not in audit documents.
+- Don't send files unless asked. US units: ft, mph, °F.
+- Run `node tests/scenarios.js` (13 scenarios) plus the other tests before proposing any change; report failures.
+
+## Files
+- `src/flight-planner.html`: the planner source (single file, artifact-style, no doctype). Edit this.
+- `build.py`: wraps the source into `index.html` (manifest, service worker, version stamp) and stamps `sw.js`. Every build creates a new version that every installed copy downloads, so build only to roll out.
+- `installer/`: Windows installer also copied to `G:\GPS Division\Model Files\Tools\Flight Planner` (shortcut opens the GitHub Pages site in an Edge/Chrome app window).
+- `tests/`: Playwright scripts (`require('playwright')`), run from any folder.
+- Live site: https://thedude89.github.io/Flight-Planner-Tool/ (path is case-sensitive).
+
+## Standards the planner encodes (confirmed with Propeller unless noted)
+- Minimum 12 min flight time per battery leg (PPK needs 10). A minimum, not a target. Short flights: widen margin (25 to 100 ft), then step overlap, then cross-hatch, then slow down. Default margin 5 ft.
+- Photo overlap 75/75 square default; steps 80/80, 85/85; never under 70/70. Lidar 50% side, 80% forward, Linear scan; heavy brush about 15 mph.
+- Photo size 6K (25 MP) default; 12K doesn't improve accuracy and eats the gigapixel limit. FlightHub 2 takes about 1 photo per second at either size (75% forward tops out near 30 mph at 200 ft, 80% near 24.5).
+- Camera baseline f/4 at 1/1000; faster shutter (up to 1/2000) when ISO stays at or under 400; 1/800 or f/2.8 in low light. ISO under 400 best, keep at or under 800.
+- Height 200 ft (Maximum tier 150). ALT relative to takeoff by default with a best-guess "highest ground vs takeoff"; terrain follow only when needed (mountain, or relief over half the height). No surfaces are imported into FlightHub 2 (checkbox kept for later). Lidar stays within 300 ft of the ground (10 mph above 200 ft).
+- Elevation Optimization off, Efficiency Mode off, mechanical shutter on, dewarping off, JPG, shooting angle aligned with route.
+- AeroPoints: 1 per 100 acres plus 1 per additional 50; at least 2 (high and low points) with 30 ft or more of relief.
+- Wind: METAR (x1.29 to 200 ft) is the baseline; Kestrel AVG/MAX (x1.65) overrides it; drone readings at flight height are final. Stop at 20 mph steady or 25 mph gusts at flight height (M400 rated 27). Weather boxes reset each new day.
