@@ -1,0 +1,51 @@
+// Pre-flight tab: mocked NWS forecast, hourly grades, best window, 7-day outlook, Plan this window.
+const {chromium}=require('playwright');
+const NOW=new Date('2026-12-14T07:00:00-07:00');           // Monday 7 AM in Nampa
+const day0=Date.parse('2026-12-14T00:00:00-07:00');
+// one value per hour for 8 days, built from a rule
+const series=(uom,fn)=>({uom,values:Array.from({length:192},(_,i)=>({validTime:new Date(day0+i*36e5).toISOString().replace('.000Z','+00:00')+'/PT1H',value:fn(Math.floor(i/24),i%24)}))});
+const kmh=m=>m/0.621371,c=f=>(f-32)*5/9;
+const grid={properties:{
+  // day 0 calm; day 1 windy 1-5 PM; day 2 rain; day 3 gusty all day (marginal); day 4 10 °F; later calm
+  windSpeed:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=13&&h<17?20:d===3?12:5)),
+  windGust:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=13&&h<17?28:d===3?17:9)),
+  windDirection:series('wmoUnit:degree_(angle)',()=>290),
+  temperature:series('wmoUnit:degC',(d,h)=>c(d===4?10:35)),
+  probabilityOfPrecipitation:series('wmoUnit:percent',(d)=>d===2?70:5),
+  skyCover:series('wmoUnit:percent',()=>95),
+  visibility:series('wmoUnit:m',()=>16000),
+  weather:series('',(d)=>d===2?[{coverage:'likely',weather:'rain',intensity:null}]:[{coverage:null,weather:null}])}};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({timezoneId:'America/Boise',viewport:{width:1280,height:900}});const p=await ctx.newPage();
+const errs=[],urls=[];p.on('pageerror',e=>errs.push(e.message));
+await p.clock.install({time:NOW});
+await p.route('https://api.weather.gov/**',r=>{const u=r.request().url();urls.push(u.replace('https://api.weather.gov',''));
+  if(u.includes('/points/'))return r.fulfill({status:200,contentType:'application/geo+json',body:JSON.stringify({properties:{forecastGridData:'https://api.weather.gov/gridpoints/BOI/120,60'}})});
+  r.fulfill({status:200,contentType:'application/geo+json',body:JSON.stringify(grid)})});
+await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.clock.runFor(300);
+const fieldBefore=await p.$eval('#verdict b',e=>e.textContent);
+await p.click('#vPre');await p.clock.runFor(800);
+console.log('requests:',urls.join(' | '));
+console.log('main hidden:',await p.$eval('main',e=>e.hidden),'| pre shown:',await p.$eval('#pre',e=>!e.hidden));
+console.log('status:',await p.$eval('#pStat',e=>e.textContent));
+console.log('job:',await p.$eval('#pJob',e=>e.textContent));
+const rows=await p.$$eval('#pOut button',a=>a.map(x=>x.querySelector('.dn').innerText.replace('\n',' ')+' | '+x.querySelector('.ds').textContent));
+console.log('outlook rows:',rows.length);rows.forEach(r=>console.log('  '+r));
+console.log('verdict:',await p.$eval('#pVer',e=>e.innerText.replace(/\n/g,' / ')));
+for(const i of [1,2,3,4]){await p.click(`#pOut button:nth-child(${i+1})`);console.log(`day ${i}:`,await p.$eval('#pVer b',e=>e.textContent))}
+await p.fill('#pNeed','6');await p.click('#pOut button:nth-child(2)');console.log('day 1, 6 hr window:',await p.$eval('#pVer',e=>e.innerText.replace(/\n/g,' / ')));
+await p.fill('#pNeed','');
+await p.click('#pOut button:nth-child(2)');
+const hrs=await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '+r.cells[1].textContent+' '+r.cells[2].textContent+'/'+r.cells[3].textContent));
+console.log('day 1 hours:',hrs.join(', '));
+await p.screenshot({path:process.env.SHOT||'/tmp/preflight.png',fullPage:true});
+await p.click('#pPlan');await p.clock.runFor(200);
+console.log('after Plan: field shown:',await p.$eval('main',e=>!e.hidden),'| day',await p.$eval('#day',e=>e.value),'time',await p.$eval('#time',e=>e.value),'wind',await p.$eval('#wind',e=>e.value),'gust',await p.$eval('#gust',e=>e.value),'temp',await p.$eval('#temp',e=>e.value),'dir',await p.$eval('#wdir',e=>e.value),'sky',await p.$eval('#sky',e=>e.value));
+console.log('mStat:',await p.$eval('#mStat',e=>e.textContent));
+console.log('field verdict before/after:',fieldBefore,'→',await p.$eval('#verdict b',e=>e.textContent));
+// offline: shows last download
+await p.unroute('https://api.weather.gov/**');await p.route('https://api.weather.gov/**',r=>r.abort());
+await p.click('#vPre');await p.selectOption('#pArea','kuna');await p.clock.runFor(800);
+console.log('offline status:',await p.$eval('#pStat',e=>e.textContent),'| rows still shown:',(await p.$$('#pOut button')).length);
+// reload keeps the view and the saved forecast
+await p.reload();await p.clock.runFor(500);console.log('after reload: view pre:',await p.$eval('#pre',e=>!e.hidden),'| area',await p.$eval('#pArea',e=>e.value),'| rows',(await p.$$('#pOut button')).length);
+console.log(errs.join('\n')||'no errors');await b.close()})();

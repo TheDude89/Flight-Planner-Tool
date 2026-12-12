@@ -222,11 +222,37 @@ tbody tr:hover td,table tr:hover td{background:var(--zone)}
 details.sub{background:var(--zone);border-color:transparent}
 details.foot2{margin-top:14px;font-size:13px;color:var(--mut)}
 details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
+/* ---- pre-flight tab ---- */
+.pre[hidden],main[hidden],.sbar[hidden],.seg[hidden]{display:none!important}
+.hdr-r{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.pre{max-width:1300px;margin:auto;display:grid;gap:16px;padding-block:16px 48px}
+@media(min-width:900px){.pre{grid-template-columns:360px minmax(0,1fr);align-items:start}}
+.pta{grid-area:auto}
+.pre .pside{display:grid;gap:12px}#pVer{scroll-margin-top:12px}.pre .pmain{display:grid;gap:12px}
+.ol{display:grid;gap:6px}
+.ol button{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.ol button[aria-pressed=true]{border-color:var(--co);box-shadow:inset 3px 0 0 var(--co)}
+.ol .dn{font:600 15px 'Space Grotesk',sans-serif}.ol .dn small{display:block;font:400 12px Inter,sans-serif;color:var(--mut)}
+.ol .dr{display:grid;gap:4px}.ol .ds{font-size:13px;color:var(--mut)}.ol .ds b{color:var(--ink);font-weight:600}
+.hs{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}
+.hs i{flex:1;min-width:0;background:var(--line)}
+.hs i.l0{background:#0b7a3e}.hs i.l1{background:#e09a1a}.hs i.l2{background:#d0021b}.hs i.past{opacity:.3}
+.pv{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:14px 16px;box-shadow:var(--sh)}
+.pv.l1{border-left-color:var(--amb)}.pv.l2{border-left-color:var(--red)}
+.pv b.big{font:600 20px/1.25 'Space Grotesk',sans-serif;display:block}
+.pv p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.pv .mbtn{margin-top:10px}
+.ht td:first-child{width:auto;color:var(--ink);white-space:nowrap}.ht td:last-child{font-weight:400;color:var(--mut)}
+.ht td,.ht th{white-space:nowrap}.ht td.why{white-space:normal;min-width:160px}
+.ht tr.past td{opacity:.45}.ht tr.inw td{background:var(--zone)}
+.ht .wc{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px}
+.pleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:8px}
+.pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 </style>
 
 <header class="pad"><div class="in">
   <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
-  <div class="seg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div>
+  <div class="hdr-r"><div class="seg" role="group" aria-label="View"><button id="vField" aria-pressed="true">Field</button><button id="vPre" aria-pressed="false">Pre-flight</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
 </div></header>
 
 <div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
@@ -341,6 +367,34 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <details class="foot2"><summary>How the planner works</summary><p>Baseline camera is f/4 at 1/1000. Light comes from your lux reading if entered (ISO at f/4 and 1/1000 ≈ 4,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky. A faster shutter is recommended when ISO stays at 400 or less, f/2.8 when 1/1000 at f/4 would pass your ISO limit. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
   </section>
 </main>
+
+<section class="pre pad" id="pre" hidden>
+  <div class="pside">
+    <div class="card">
+      <h2><i>1</i>Where and how long</h2>
+      <div class="grp">
+        <div class="full mrow"><div><label for="pArea">Forecast area</label><select id="pArea"><option value="nampa">Nampa</option><option value="caldwell">Caldwell</option><option value="boise">Boise</option><option value="meridian">Meridian</option><option value="eagle">Eagle</option><option value="star">Star</option><option value="middleton">Middleton</option><option value="kuna">Kuna</option><option value="notus">Notus</option><option disabled>Yard weather station (not set up yet)</option></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
+        <div class="full hint" id="pStat" aria-live="polite"></div>
+        <div><label for="pNeed">Window needed (hr)</label><input type="number" id="pNeed" min="0.5" step="0.5" placeholder="from job"></div>
+        <div><label for="pSetup">Setup time (min)</label><input type="number" id="pSetup" min="0" step="5"></div>
+        <div class="full hint" id="pJob"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><i>2</i>7-day outlook<small>daylight hours</small></h2>
+      <div class="ol" id="pOut"></div>
+      <div class="pleg"><span><i style="background:#0b7a3e"></i>Go</span><span><i style="background:#e09a1a"></i>Marginal</span><span><i style="background:#d0021b"></i>No-go</span><span><i style="background:var(--line)"></i>No data</span></div>
+    </div>
+  </div>
+  <div class="pmain">
+    <div class="pv" id="pVer"></div>
+    <div class="ta pta">
+      <div class="ttl"><h2 id="pDayT">Hour by hour</h2></div>
+      <div class="scroll"><table class="ht" id="pTbl"></table></div>
+      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). The best window is the stretch with no no-go hours that's long enough for the job, with the fewest marginal hours and the lowest gusts, then the highest sun for the best light. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
+    </div>
+  </div>
+</section>
 
 <script>
 {
@@ -794,5 +848,92 @@ $('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabl
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
 render();
+// ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, best window, 7-day outlook ----
+{
+const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]};
+const HR=36e5,PD={area:'nampa',need:'',setup:30};
+let pre={...PD};try{pre={...PD,...JSON.parse(localStorage.getItem('fspPre')||'{}')}}catch(e){}
+let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
+let view='field';try{view=localStorage.getItem('fspView')||'field'}catch(e){}
+let selDay=null,busy=false;
+$('pArea').value=AREAS[pre.area]?pre.area:'nampa';$('pNeed').value=pre.need;$('pSetup').value=pre.setup;
+const savePre=()=>{pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
+const dkey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const hr12=t=>{const h=new Date(t).getHours();return (h%12||12)+(h<12?' AM':' PM')};
+const span=(a,b)=>`${hr12(a)}–${hr12(b)}`;
+const COMP=['N','NE','E','SE','S','SW','W','NW'],cmp=d=>d==null?'':COMP[Math.round(d/45)%8];
+const skyTxt=s=>s==null?'':s<=10?'Clear':s<=30?'Mostly clear':s<=60?'Partly cloudy':s<=87?'Mostly cloudy':'Overcast';
+const wxTxt=w=>(w||[]).map(x=>x.replace(/_/g,' ')).filter((x,i,a)=>a.indexOf(x)===i).join(', ');
+async function jget(u){const r=await fetch(u,{headers:{Accept:'application/geo+json'},cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function parseGrid(pr){const H={};
+  const conv=(u,v)=>v==null?null:/km_h/.test(u)?v*0.621371:/m_s/.test(u)?v*2.23694:/kt/.test(u)?v*1.15078:/degC/.test(u)?v*9/5+32:/wmoUnit:m$/.test(u)?v/1609.34:v;
+  const spread=(name,key,fn)=>{const p=pr[name];if(!p||!p.values)return;p.values.forEach(x=>{const [s,d='PT1H']=String(x.validTime).split('/'),t0=Math.floor(Date.parse(s)/HR)*HR,m=d.match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/)||[];
+    const n=Math.max(1,(+(m[1]||0))*24+(+(m[2]||0))),v=fn?fn(x.value):conv(p.uom,x.value);for(let i=0;i<n;i++){const t=t0+i*HR;(H[t]=H[t]||{t})[key]=v}})};
+  spread('windSpeed','w');spread('windGust','g');spread('windDirection','d');spread('temperature','T');spread('probabilityOfPrecipitation','pop');spread('skyCover','sky');spread('visibility','vis');
+  spread('weather','wx',v=>(v||[]).filter(z=>z&&z.weather).map(z=>z.weather));
+  return Object.values(H).filter(h=>h.w!=null&&h.T!=null).sort((a,b)=>a.t-b.t)}
+function grade(h,H){const f=hf(H,33),wm=h.w*f,gm=h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:wm*1.3,why=[];let lv=0;const up=(l,s,c)=>{lv=Math.max(lv,l);why.push([l,s,c])};
+  if(wm>20||gm>25)up(2,`Wind ${n0(wm)} gusting ${n0(gm)} mph`,'wind');else if(wm>=15||gm>20)up(1,`Wind ${n0(wm)} gusting ${n0(gm)} mph`,'wind');
+  const pop=h.pop||0;if(pop>=60)up(2,`${n0(pop)}% rain or snow`,'rain or snow');else if(pop>=30)up(1,`${n0(pop)}% rain or snow`,'rain or snow');
+  const wx=h.wx||[];if(wx.some(x=>/thunder/.test(x)))up(2,'Thunderstorms','thunderstorms');else if(wx.some(x=>/fog|freezing/.test(x)))up(1,wxTxt(wx.filter(x=>/fog|freezing/.test(x))),'fog or freezing rain');
+  if(h.vis!=null&&h.vis<3)up(2,`Visibility ${h.vis.toFixed(1)} mi`,'low visibility');
+  if(h.T<-4)up(2,`${n0(h.T)} °F, below the L3 rating`,'cold');else if(h.T<15)up(1,`${n0(h.T)} °F, cold batteries`,'cold');
+  return {...h,lv,why,wm,gm,el:sunEl(new Date(h.t+HR/2))}}
+const dayl=t=>sunEl(new Date(t))>=-6&&sunEl(new Date(t+HR))>=-6;
+function days(){if(!fc||!fc.hrs)return [];const H=Math.max(30,+$('hAbove').value||200),now=Date.now(),by={};
+  fc.hrs.forEach(h=>{if(!dayl(h.t))return;const k=dkey(new Date(h.t));(by[k]=by[k]||[]).push({...grade(h,H),past:h.t+HR<=now})});
+  return Object.keys(by).filter(k=>k>=today()).sort().slice(0,7).map(k=>({k,hrs:by[k]}))}
+function job(){const I=read(),p=plan(I,cur()),setup=Math.max(0,+$('pSetup').value||0),sw=(p.sets-1)*5,need=p.time+sw+setup;
+  const ov=+$('pNeed').value>0?+$('pNeed').value*60:null;
+  return {need:ov||need,ov:!!ov,txt:`${p.lid?'LiDAR':'Photos'}, ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'}: about ${tm(p.time)} flying, ${p.sets} battery set${p.sets>1?'s':''}${sw?` (${sw} min of swaps)`:''}, plus ${setup} min setup = ${tm(need)}.`}}
+function best(hrs,needMin){const k=Math.max(1,Math.ceil(needMin/60-0.01)),ok=hrs.filter(h=>!h.past);let b=null,run=[],long=[];
+  for(let i=0;i<ok.length;i++){if(ok[i].lv<2&&(!run.length||ok[i].t-run[run.length-1].t===HR))run.push(ok[i]);else run=ok[i].lv<2?[ok[i]]:[];
+    if(run.length>long.length)long=run.slice();
+    if(run.length>=k){const w=run.slice(-k),y=w.filter(h=>h.lv).length,g=Math.round(Math.max(...w.map(h=>h.gm))/3),e=Math.round(Math.min(...w.map(h=>h.el))/5);if(!b||y<b.y||(y===b.y&&(g<b.g||(g===b.g&&e>b.e))))b={w,y,g,e}}}
+  return b?{hrs:b.w,lv:b.y?1:0}:{none:true,long,k}}
+function render2(){
+  const pv=view==='pre';$('pre').hidden=!pv;document.querySelector('main').hidden=pv;$('sbar').hidden=pv;$('mSeg').hidden=pv;
+  $('vField').setAttribute('aria-pressed',!pv);$('vPre').setAttribute('aria-pressed',pv);
+  if(!pv)return;
+  const j=job();$('pJob').textContent=j.ov?`Using your ${$('pNeed').value} hr window. From the field tab the job is about ${j.txt.split('= ').pop()}`:`From the field tab: ${j.txt} Enter hours to override.`;
+  const nm=AREAS[$('pArea').value][0];
+  if(!busy){const st=$('pStat');if(!fc)st.textContent='Tap Get forecast for the hour-by-hour outlook.';else{const age=(Date.now()-fc.at)/6e4;
+    st.textContent=`${AREAS[fc.area]?AREAS[fc.area][0]:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
+  const D=days();
+  if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML='<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
+  const res=D.map(d=>({...d,b:best(d.hrs,j.need)}));
+  if(!selDay||!res.some(d=>d.k===selDay))selDay=(res.find(d=>d.hrs.some(h=>!h.past))||res[0]).k;
+  const rng=(a,b)=>Math.round(a)===Math.round(b)?n0(a):`${n0(a)}–${n0(b)}`,dn=k=>{const [y,m,dd]=k.split('-').map(Number),d=new Date(y,m-1,dd);return [k===today()?'Today':d.toLocaleDateString([],{weekday:'short'}),d.toLocaleDateString([],{month:'short',day:'numeric'})]};
+  const wtxt=b=>b.none?(b.long.length?`No ${b.k} hr window · longest ${b.long.length} hr`:'No-go all day'):`${b.lv?'Marginal':'Go'} ${span(b.hrs[0].t,b.hrs[b.hrs.length-1].t+HR)}`;
+  $('pOut').innerHTML=res.map(d=>{const live=d.hrs.filter(h=>!h.past),src=live.length?live:d.hrs,mw=Math.max(...src.map(h=>h.wm)),mg=Math.max(...src.map(h=>h.gm)),pop=Math.max(...src.map(h=>h.pop||0)),lo=Math.min(...src.map(h=>h.T)),hi=Math.max(...src.map(h=>h.T)),[a,b]=dn(d.k);
+    return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${h.lv}${h.past?' past':''}" title="${hr12(h.t)}"></i>`).join('')}</span><span class="ds"><b>${wtxt(d.b)}</b> · wind to ${n0(mw)} g${n0(mg)} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
+  $('pOut').querySelectorAll('button').forEach(b=>b.onclick=()=>{selDay=b.dataset.k;render2();if(innerWidth<900)$('pVer').scrollIntoView({behavior:'smooth',block:'start'})});
+  const d=res.find(x=>x.k===selDay),b=d.b,[a1,a2]=dn(d.k),H=n0(Math.max(30,+$('hAbove').value||200)),inw=new Set(b.none?[]:b.hrs.map(h=>h.t));
+  $('pDayT').textContent=`Hour by hour · ${a1} ${a2} · ${nm} · wind at ${H} ft`;
+  if(b.none){const reds=[...new Set(d.hrs.filter(h=>!h.past).flatMap(h=>h.why.filter(w=>w[0]===2).map(w=>w[2])))];
+    $('pVer').className='pv l2';$('pVer').innerHTML=`<b class="big">No ${b.k} hr window ${a1==='Today'?'left today':'on '+a1+' '+a2}</b><p>${d.hrs.every(h=>h.past)?'Daylight is over for today.':b.long.length?`Longest flyable stretch is ${b.long.length} hr, ${span(b.long[0].t,b.long[b.long.length-1].t+HR)}${b.long.some(h=>h.lv)?' (marginal)':''}. `:''}${reds.length?'No-go from '+reds.join(', ')+'.':''}</p>`}
+  else{const w=b.hrs,mw=Math.max(...w.map(h=>h.wm)),mg=Math.max(...w.map(h=>h.gm));
+    $('pVer').className='pv l'+b.lv;$('pVer').innerHTML=`<b class="big">${b.lv?'Marginal':'Go'}: ${a1} ${a2}, ${span(w[0].t,w[w.length-1].t+HR)}</b><p>Best ${w.length} hr window for this job. Wind up to ${n0(mw)} mph gusting ${n0(mg)} at ${H} ft, ${rng(Math.min(...w.map(h=>h.T)),Math.max(...w.map(h=>h.T)))} °F, rain chance up to ${n0(Math.max(...w.map(h=>h.pop||0)))}%.${b.lv?` Watch: ${w.flatMap(h=>h.why.filter(x=>x[0]===1).map(x=>x[1])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).join('; ')}. Confirm with the Kestrel and drone on site.`:''}</p><button type="button" class="mbtn" id="pPlan">Plan this window</button>`;
+    $('pPlan').onclick=()=>usePlan(w,nm)}
+  $('pTbl').innerHTML='<thead><tr><th>Time</th><th>Call</th><th>Wind</th><th>Gust</th><th>From</th><th>Temp</th><th>Rain</th><th>Sky</th><th>Why</th></tr></thead><tbody>'+d.hrs.map(h=>`<tr class="${h.past?'past':''}${inw.has(h.t)?' inw':''}"><td>${hr12(h.t)}</td><td><span class="wc ${['ok','fence','no'][h.lv]}">${['Go','Marginal','No-go'][h.lv]}</span></td><td>${n0(h.wm)}</td><td>${n0(h.gm)}</td><td>${h.w<1?'Calm':cmp(h.d)}</td><td>${n0(h.T)} °F</td><td>${n0(h.pop||0)}%</td><td>${[skyTxt(h.sky),wxTxt(h.wx)].filter(Boolean).join(', ')}</td><td class="why">${h.past?'Past':h.why.map(x=>x[1]).join('; ')||'Clear to fly'}</td></tr>`).join('')+'</tbody>'}
+function usePlan(w,nm){const s=new Date(w[0].t),now=Date.now(),wm=Math.max(...w.map(h=>h.wm)),gm=Math.max(...w.map(h=>h.gm)),h0=w[0],pk=w.reduce((a,h)=>h.wm>a.wm?h:a),pop=Math.max(...w.map(h=>h.pop||0)),wx=w.flatMap(h=>h.wx||[]);
+  $('day').value=dkey(s);$('time').value=w[0].t<=now?nowT():`${pad2(s.getHours())}:00`;
+  $('wind').value=Math.round(wm);$('gust').value=Math.round(gm);$('temp').value=Math.round(Math.min(...w.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
+  $('sky').value=wx.some(x=>/smoke/.test(x))?'smoke':wx.some(x=>/haze/.test(x))?'thin':h0.sky==null?$('sky').value:h0.sky<=25?'clear':h0.sky<=60?'partly':'over';
+  $('precip').checked=pop>=60;$('metar').value='';wxToday=true;
+  $('mStat').textContent=`Filled from the ${nm} forecast for ${s.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, ${span(w[0].t,w[w.length-1].t+HR)}: highest wind and gusts in that window, lowest temperature. Get the METAR and Kestrel readings on site.`;
+  view='field';try{localStorage.setItem('fspView',view)}catch(e){}render2();render();window.scrollTo({top:0})}
+async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
+  try{const pt=await jget(`https://api.weather.gov/points/${la},${lo}`),u=pt&&pt.properties&&pt.properties.forecastGridData;if(!u)throw new Error('no grid');
+    const g=await jget(u),hrs=parseGrid(g.properties||{});if(!hrs.length)throw new Error('empty');
+    fc={area:key,at:Date.now(),hrs};try{localStorage.setItem('fspFc',JSON.stringify(fc))}catch(e){}busy=false;render2()}
+  catch(e){busy=false;render2();$('pStat').textContent=`Couldn't get the ${nm} forecast${/claude/.test(location.hostname)?' here (the Claude link blocks outside connections; use the installed app)':' (no signal, or the weather service didn\'t answer)'}.${fc?' Showing the last one downloaded.':''}`}
+  finally{busy=false;b.disabled=false;b.textContent='Get forecast'}}
+const setView=v=>{view=v;try{localStorage.setItem('fspView',v)}catch(e){}render2();if(v==='pre'&&(!fc||fc.area!==$('pArea').value||Date.now()-fc.at>60*6e4))getFc()};
+$('vField').onclick=()=>{setView('field');render()};$('vPre').onclick=()=>setView('pre');
+$('pGet').onclick=getFc;$('pArea').addEventListener('input',()=>{savePre();selDay=null;render2();getFc()});
+['pNeed','pSetup'].forEach(k=>$(k).addEventListener('input',()=>{savePre();render2()}));
+render2();if(view==='pre'&&(!fc||fc.area!==$('pArea').value||Date.now()-fc.at>60*6e4))getFc();
+}
 }
 </script>
