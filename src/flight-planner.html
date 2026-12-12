@@ -872,7 +872,7 @@ function parseGrid(pr){const H={};
   spread('windSpeed','w');spread('windGust','g');spread('windDirection','d');spread('temperature','T');spread('probabilityOfPrecipitation','pop');spread('skyCover','sky');spread('visibility','vis');
   spread('weather','wx',v=>(v||[]).filter(z=>z&&z.weather).map(z=>z.weather));
   return Object.values(H).filter(h=>h.w!=null&&h.T!=null).sort((a,b)=>a.t-b.t)}
-function grade(h,H){const f=hf(H,33),wm=h.w*f,gm=h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:wm*1.3,why=[];let lv=0;const up=(l,s,c)=>{lv=Math.max(lv,l);why.push([l,s,c])};
+function grade(h,H){const f=hf(H,33),wm=Math.round(h.w*f),gm=Math.round(h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:h.w*f*1.3),why=[];let lv=0;const up=(l,s,c)=>{lv=Math.max(lv,l);why.push([l,s,c])};
   if(wm>20||gm>25)up(2,`Wind ${n0(wm)} gusting ${n0(gm)} mph`,'wind');else if(wm>=15||gm>20)up(1,`Wind ${n0(wm)} gusting ${n0(gm)} mph`,'wind');
   const pop=h.pop||0;if(pop>=60)up(2,`${n0(pop)}% rain or snow`,'rain or snow');else if(pop>=30)up(1,`${n0(pop)}% rain or snow`,'rain or snow');
   const wx=h.wx||[];if(wx.some(x=>/thunder/.test(x)))up(2,'Thunderstorms','thunderstorms');else if(wx.some(x=>/fog|freezing/.test(x)))up(1,wxTxt(wx.filter(x=>/fog|freezing/.test(x))),'fog or freezing rain');
