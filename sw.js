@@ -1,10 +1,12 @@
-// Flight Settings Planner service worker. Version: 20261211-123300
-const CACHE='fsp-20261211-123300';
+// Flight Settings Planner service worker. Version: 20261211-234930
+const CACHE='fsp-20261211-234930';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
+  // live weather always goes straight to the network, never from the saved copy
+  if(new URL(r.url).hostname==='api.weather.gov')return;
   // the page itself: newest from the network, saved copy when offline
   if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(CACHE).then(x=>x.put('index.html',c));return res}).catch(()=>caches.match('index.html')));return}
   // everything else (icons, fonts): saved copy first, refreshed in the background
