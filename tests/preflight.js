@@ -39,9 +39,9 @@ const hrs=await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '
 console.log('day 1 hours:',hrs.join(', '));
 await p.screenshot({path:process.env.SHOT||'/tmp/preflight.png',fullPage:true});
 console.log('day 1 verdict:',await p.$eval('#pVer',e=>e.innerText.replace(/\n/g,' / ')));
-// lidar: twilight hours count, no low-sun penalty
+// lidar: low sun and twilight are marginal (RGB still needs light), never no-go
 await p.selectOption('#pMd','lidar');
-console.log('lidar day 1 hours:',(await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '+r.cells[1].textContent+(r.cells[8].textContent.includes('Twilight')?' (twilight)':'')))).join(', '));
+console.log('lidar day 1 hours:',(await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '+r.cells[1].textContent+(/RGB/.test(r.cells[8].textContent)?' (RGB dark)':'')))).join(', '));
 console.log('lidar job:',await p.$eval('#pJob',e=>e.textContent));
 await p.selectOption('#pMd','auto');
 // phone: stacked rows, no sideways scroll

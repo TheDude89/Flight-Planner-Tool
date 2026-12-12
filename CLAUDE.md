@@ -25,4 +25,5 @@ Owner: Colten Wilson, Nampa Paving & Asphalt (NPA). Crew flies a DJI Matrice 400
 - Height 200 ft (Maximum tier 150). ALT relative to takeoff by default with a best-guess "highest ground vs takeoff"; terrain follow only when needed (mountain, or relief over half the height). No surfaces are imported into FlightHub 2 (checkbox kept for later). Lidar stays within 300 ft of the ground (10 mph above 200 ft).
 - Elevation Optimization off, Efficiency Mode off, mechanical shutter on, dewarping off, JPG, shooting angle aligned with route.
 - AeroPoints: 1 per 100 acres plus 1 per additional 50; at least 2 (high and low points) with 30 ft or more of relief.
+- Lidar still needs RGB (Propeller requires RGB coloring). Pre-flight grades low sun (under 10°) and civil twilight as marginal for lidar, never no-go, until Propeller confirms how much light RGB needs (Colten asking). Photos: low sun marginal, sun down no-go.
 - Wind: METAR (x1.29 to 200 ft) is the baseline; Kestrel AVG/MAX (x1.65) overrides it; drone readings at flight height are final. Stop at 20 mph steady or 25 mph gusts at flight height (M400 rated 27). Weather boxes reset each new day.
