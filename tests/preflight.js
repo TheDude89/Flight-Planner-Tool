@@ -6,9 +6,9 @@ const day0=Date.parse('2026-12-14T00:00:00-07:00');
 const series=(uom,fn)=>({uom,values:Array.from({length:192},(_,i)=>({validTime:new Date(day0+i*36e5).toISOString().replace('.000Z','+00:00')+'/PT1H',value:fn(Math.floor(i/24),i%24)}))});
 const kmh=m=>m/0.621371,c=f=>(f-32)*5/9;
 const grid={properties:{
-  // day 0 calm; day 1 windy 1-5 PM; day 2 rain; day 3 gusty all day (marginal); day 4 10 °F; later calm
-  windSpeed:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=13&&h<17?20:d===3?12:5)),
-  windGust:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=13&&h<17?28:d===3?17:9)),
+  // day 0 calm; day 1 windy 11 AM-1 PM (a morning and an afternoon window); day 2 rain; day 3 gusty all day (marginal); day 4 10 °F; later calm
+  windSpeed:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=11&&h<13?20:d===3?12:5)),
+  windGust:series('wmoUnit:km_h-1',(d,h)=>kmh(d===1&&h>=11&&h<13?28:d===3?17:9)),
   windDirection:series('wmoUnit:degree_(angle)',()=>290),
   temperature:series('wmoUnit:degC',(d,h)=>c(d===4?10:35)),
   probabilityOfPrecipitation:series('wmoUnit:percent',(d)=>d===2?70:5),
@@ -38,6 +38,17 @@ await p.click('#pOut button:nth-child(2)');
 const hrs=await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '+r.cells[1].textContent+' '+r.cells[2].textContent+'/'+r.cells[3].textContent));
 console.log('day 1 hours:',hrs.join(', '));
 await p.screenshot({path:process.env.SHOT||'/tmp/preflight.png',fullPage:true});
+console.log('day 1 verdict:',await p.$eval('#pVer',e=>e.innerText.replace(/\n/g,' / ')));
+// lidar: twilight hours count, no low-sun penalty
+await p.selectOption('#pMd','lidar');
+console.log('lidar day 1 hours:',(await p.$$eval('#pTbl tbody tr',a=>a.map(r=>r.cells[0].textContent+' '+r.cells[1].textContent+(r.cells[8].textContent.includes('Twilight')?' (twilight)':'')))).join(', '));
+console.log('lidar job:',await p.$eval('#pJob',e=>e.textContent));
+await p.selectOption('#pMd','auto');
+// phone: stacked rows, no sideways scroll
+await p.setViewportSize({width:390,height:844});
+console.log('phone: table wider than screen?',await p.$eval('#pTbl',e=>e.scrollWidth>e.parentElement.clientWidth),'| row 1:',await p.$eval('#pTbl tbody tr:nth-child(2)',e=>e.innerText.replace(/\n/g,' / ')));
+await p.screenshot({path:(process.env.SHOT||'/tmp/preflight.png').replace('.png','-phone.png'),fullPage:true});
+await p.setViewportSize({width:1280,height:900});
 await p.click('#pPlan');await p.clock.runFor(200);
 console.log('after Plan: field shown:',await p.$eval('main',e=>!e.hidden),'| day',await p.$eval('#day',e=>e.value),'time',await p.$eval('#time',e=>e.value),'wind',await p.$eval('#wind',e=>e.value),'gust',await p.$eval('#gust',e=>e.value),'temp',await p.$eval('#temp',e=>e.value),'dir',await p.$eval('#wdir',e=>e.value),'sky',await p.$eval('#sky',e=>e.value));
 console.log('mStat:',await p.$eval('#mStat',e=>e.textContent));
