@@ -892,7 +892,7 @@ function render(){
   const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GR=['','≤ 0.045 ft','≤ 0.07 ft','≤ 0.10 ft','≤ 0.14 ft','> 0.14 ft','stop'];
   const scale=`<div class="scale">${G.slice(1).map((g,i)=>`<i role="button" tabindex="0" data-g="${i+1}" title="What it takes to reach ${g}" class="t${i+1}${p.grade===i+1?' on':''}${tgt===i+1?' sel':''}">${g}<small>${GR[i+1]}</small></i>`).join('')}</div><div class="imp" id="imp" ${tgt?'':'hidden'}></div>`;
   $('verdict').className='verdict g'+p.grade;
-  $('verdict').innerHTML=(p.stop?`<b>Do not fly</b><span>See the red items in the conditions check.</span>`:`<b>${G[p.grade]}: about ±${p.acc.toFixed(3)} ft vertical</b><span>${p.lid?'LiDAR':'Photogrammetry'} at ${n0(p.hRef)} ft, ${p.v} mph, about ${tm(p.time)}.</span>${p.lid?`<span>DJI's published lidar figure for this height: about ±${p.accDJI.toFixed(3)} ft (lab conditions). The grade uses the planner's figure until our checkpoints settle it.</span>`:''}`)+scale;
+  $('verdict').innerHTML=(p.stop?`<b>Do not fly</b><span>See the red items in the conditions check.</span>`:`<b>${G[p.grade]}: about ±${p.acc.toFixed(3)} ft vertical</b><span>${p.lid?'LiDAR':'Photogrammetry'} at ${n0(p.hRef)} ft, ${p.v} mph, about ${tm(p.time)}.</span>${p.lid&&p.accDJI!=null?`<span>DJI's published lidar figure for this height: about ±${p.accDJI.toFixed(3)} ft (lab conditions). The grade uses the planner's figure until our checkpoints settle it.</span>`:''}`)+scale;
   $('verdict').querySelectorAll('.scale i').forEach(el=>{const go=()=>{tgt=+el.dataset.g;render()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   showImp(I,md,p);
   showWhen(I,md,p);

@@ -44,6 +44,14 @@ const out=await p.evaluate(N=>{const {plan,mk,rows,DRONES}=window.__fsp;
      if(papp!=='propeller')fail('Ground control: at least 5 points outside Propeller',q.aps>=5,x+` → ${q.aps}`);
     }}}
   return {R,combos,kits:KITS.length}},N);
+// On-screen pass: draw every kit in both modes through the real form, so render errors show up too.
+await p.click('#vField').catch(()=>{});
+const kits=await p.evaluate(()=>{const {DRONES}=window.__fsp,K=[];for(const [d,dr] of Object.entries(DRONES))for(const pay of dr.pay||[''])for(const lens of pay==='p1'?['24','35','50']:['35'])K.push([d,pay,lens]);return K});
+for(const [d,pay,lens] of kits)for(const m of ['#mPho','#mLid']){const e0=errs.length;
+ await p.selectOption('#drone',d);if(pay)await p.selectOption('#pay',pay);if(pay==='p1')await p.selectOption('#lens',lens);
+ if(await p.isVisible(m))await p.click(m);await p.waitForTimeout(30);
+ if(errs.length>e0)errs.push(`  ↑ on screen: ${d} ${pay} ${pay==='p1'?lens+' mm ':''}${m.slice(2)}`)}
+console.log(`On screen: ${kits.length} kits drawn in photo and lidar mode`);
 let bad=0;console.log(`Profile sweep: ${out.kits} kits × 4 mission apps × 4 processing apps = ${out.combos} combinations × ${N} sites × photo and lidar\n`);
 for(const [k,r] of Object.entries(out.R)){const ok=r.fail===0;if(!ok)bad++;console.log(`${ok?'PASS':'FAIL'}  ${k}  (${r.pass} ok${r.fail?`, ${r.fail} failed`:''})`);r.ex.forEach(e=>console.log('        e.g. '+e))}
 console.log(`\n${bad?bad+' rule(s) failed':'All rules passed'}`);console.log(errs.join('\n')||'no errors');await b.close()})();
