@@ -258,7 +258,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 </style>
 </head><body>
-<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build 8fac674. Not the live planner; nothing here changes the installed app.</div>
+<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build aebb100. Not the live planner; nothing here changes the installed app.</div>
 
 
 <header class="pad"><div class="in">
@@ -563,7 +563,7 @@ function plan(I,md){
   if(I.met&&I.met.ok){const m=I.met;
     if(m.age!=null&&m.age>90)add('a',`The METAR is about ${Math.round(m.age/60)} hr old. Paste a fresh one before you fly.`);
     if(m.vis!=null&&m.vis<3)add('r',`METAR visibility ${m.vis} SM is under the Part 107 minimum of 3 statute miles.`,1,true);
-    if(m.ceil!=null&&m.ceil<hRef+700)add(m.ceil<hRef+500?'r':'a',`Cloud ceiling ${n0(m.ceil)} ft at the airport. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft.`,1,m.ceil<hRef+500);
+    if(m.ceil!=null&&m.ceil<hRef+700)add('a',`Cloud ceiling ${n0(m.ceil)} ft at the airport${m.ceil<hRef+500?', lower than this flight allows':''}. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft. Clouds on site can differ from the airport: check them before takeoff${m.ceil<hRef+500?`, and if they're this low on site, wait for them to lift${m.ceil-500>=100?` or fly no higher than ${n0(Math.floor((m.ceil-500)/10)*10)} ft`:''}`:''}.`,1);
     if(m.wx.length)w.push(['',`METAR weather: ${m.wx.join(' ')}.`])}
   if(I.precip)add('r','Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.',1,true);
   if(I.snow)add('r',lid?'Snow on the ground: lidar measures the snow, not the dirt.':'Snow on the ground: almost no texture to match, and it hides the real surface.',1,true);
