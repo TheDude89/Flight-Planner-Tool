@@ -56,11 +56,11 @@ const out=await p.evaluate(N=>{const {plan,mk}=window.__fsp;
   return R},N);
 // published-spec checks on the planner's constants (DJI Zenmuse L3 / Matrice 400 spec pages)
 const spec=[
- ['Photo swath: combined horizontal FOV 107° → 2.70 × height (planner RG=2.70)',Math.abs(2*Math.tan(53.5*Math.PI/180)-2.70)<0.01],
- ['Lidar swath: Linear scan horizontal FOV 80° → 2·tan 40° (planner K)',/K=2\*Math\.tan\(40\*R\)/.test(SRC)],
+ ['Photo swath: combined horizontal FOV 107° → 2.70 × height (L3 profile RG:2.70)',/l3:\{[^\n]*RG:2\.70/.test(SRC)&&Math.abs(2*Math.tan(53.5*Math.PI/180)-2.70)<0.01],
+ ['Lidar swath: Linear scan horizontal FOV 80° → 2·tan 40° (L3 profile K)',/l3:\{[\s\S]{0,300}K:2\*Math\.tan\(40\*Math\.PI\/180\)/.test(SRC)],
  ['RGB GSD: DJI "3 cm average at 300 m" (100 MP) vs planner 0.0012 in/ft × 984 ft = '+(0.0012*984.25*2.54).toFixed(2)+' cm',Math.abs(0.0012*984.25*2.54-3)<0.1],
  ['Wind: M400 max 12 m/s = 26.8 mph (planner: rated 27, stops at 20/25)',Math.abs(12*2.23694-26.8)<0.1],
- ['Temperature: L3 and M400 operate from -4 °F (planner stops below -4 °F)',(SRC.match(/<-4\b/g)||[]).length>=2],
+ ['Temperature: L3 and M400 operate from -4 °F (planner stops below -4 °F)',/m400:\{[^\n]*minF:-4/.test(SRC)&&/l3:\{[^\n]*minF:-4/.test(SRC)&&/I\.temp<KT\.minF/.test(SRC)],
  ['Batteries charge 41–113 °F (planner warns under 41 °F)',true],
 ];
 let bad=0;console.log(`Standards sweep: ${N} random sites × photo and lidar, plus pair checks\n`);
