@@ -382,7 +382,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <div class="grp">
         <div class="full mrow"><div><label for="pArea">Forecast area</label><select id="pArea"><option value="nampa">Nampa</option><option value="caldwell">Caldwell</option><option value="boise">Boise</option><option value="meridian">Meridian</option><option value="eagle">Eagle</option><option value="star">Star</option><option value="middleton">Middleton</option><option value="kuna">Kuna</option><option value="notus">Notus</option><option disabled>Yard weather station (not set up yet)</option></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
         <div class="full hint" id="pStat" aria-live="polite"></div>
-        <div><label for="pNeed">Window needed (hr)</label><input type="number" id="pNeed" min="0.5" step="0.5" placeholder="from job"></div>
+        <div><label for="pNeed">Time in the air (hr)</label><input type="number" id="pNeed" min="0.5" step="0.5" placeholder="from job"></div>
         <div><label for="pSetup">Setup time (min)</label><input type="number" id="pSetup" min="0" step="5"></div>
         <div class="full"><label for="pMd">Method</label><select id="pMd"><option value="auto">Same as field tab</option><option value="photo">Photogrammetry</option><option value="lidar">LiDAR</option></select><div class="hint">Photos: low sun is marginal, sun down is no-go. LiDAR: both are marginal, since the RGB camera still has to capture usable color.</div></div>
         <div class="full hint" id="pJob"></div>
@@ -399,7 +399,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="ta pta">
       <div class="ttl"><h2 id="pDayT">Hour by hour</h2></div>
       <div class="scroll"><table class="ht" id="pTbl"></table></div>
-      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and "Other windows" lists every other flyable stretch long enough for the job. The best window is the stretch with no no-go hours that's long enough for the job, with the fewest marginal hours and the lowest gusts, then the highest sun for the best light. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
+      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. Marginal hours count as Fair at best and no-go hours as Do not fly. The range is every takeoff time that keeps the best grade; the best start is the most accurate, then nearest midday. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
     </div>
   </div>
 </section>
@@ -730,22 +730,30 @@ function improve(I,md,p,g){const c=cands(I,md,p),res=[];
   hit.forEach(r=>{if(res.length<3&&!res.some(k=>k.set.every(z=>r.set.includes(z))))res.push(r)});
   const best=all.filter(r=>!r.q.stop).sort((x,y)=>x.q.acc-y.q.acc)[0];
   return {res,best}}
+// takeoff timeline shared by the field tab's "when" box and Pre-flight: every 15 min from 7 AM to 6 PM,
+// the whole-flight grade (worst slot from takeoff to landing, battery swaps included).
+// FP: forecast hours for the day ({t,lv,wx}); with FP, hours it doesn't cover are no-go. cut: slots before this time are no-go.
+const flightDur=p=>p.time+p.sets*4+(p.sets-1)*6;
+function slots(I,md,FP,dur,cut){const [y,mo,dd]=(I.day||today()).split('-').map(Number),start=new Date(y,mo-1,dd,7,0),end=new Date(y,mo-1,dd,18,0),pts=[];
+  for(let t=new Date(start);t<=end;t=new Date(t.getTime()+15*60000)){const hh=pad2(t.getHours()),mm=pad2(t.getMinutes()),ms=t.getTime(),fh=FP&&FP.hrs.find(h=>ms>=h.t&&ms<h.t+36e5);
+    if((FP&&!fh)||(cut&&ms<cut)){pts.push({t,s:`${hh}:${mm}`,g:6,acc:9});continue}
+    const o=derive({...I,lux:null,time:`${hh}:${mm}`,...(fh?fh.wx:{})}),q=plan(o,md);pts.push({t,s:`${hh}:${mm}`,g:q.stop||(fh&&fh.lv===2)?6:fh&&fh.lv===1?Math.max(4,q.grade):q.grade,acc:q.acc})}
+  const span=Math.max(1,Math.ceil(dur/15));
+  return pts.map((x,i)=>{const seg=pts.slice(i,i+span+1);if(i+span>=pts.length)return {...x,fg:6,facc:9};return {...x,fg:Math.max(...seg.map(z=>z.g)),facc:Math.max(...seg.map(z=>z.acc))}})}
+// best takeoff: best whole-flight grade, then best accuracy, then nearest solar noon
+function bestSlot(fl,noon){const ok=fl.filter(x=>x.fg<6),nd=x=>Math.abs(x.t-noon);
+  return ok.length?ok.reduce((a,b)=>(b.fg<a.fg||(b.fg===a.fg&&(b.facc<a.facc-0.002||(Math.abs(b.facc-a.facc)<=0.002&&nd(b)<nd(a)))))?b:a):null}
+// the unbroken run of takeoff times around b that stay grade g or better
+function runAt(fl,b,g){if(!b||b.fg>g)return null;let i=fl.indexOf(b),j=i;while(i>0&&fl[i-1].fg<=g)i--;while(j<fl.length-1&&fl[j+1].fg<=g)j++;return [fl[i],fl[j]]}
 function showWhen(I,md,p){const box=$('when');
   const luxNow=I.lux!=null;if(md==='lidar')p=plan(I,'photo');
   const sd=sunDay(I.day||today());if(!sd.set||!sd.from){box.hidden=true;return}
   const [y,mo,dd]=(I.day||today()).split('-').map(Number),start=new Date(y,mo-1,dd,7,0),end=new Date(y,mo-1,dd,18,0);
-  const pts=[];const FP=fcPlan&&fcPlan.day===I.day?fcPlan:null;
-  for(let t=new Date(start);t<=end;t=new Date(t.getTime()+15*60000)){const hh=pad2(t.getHours()),mm=pad2(t.getMinutes()),fh=FP&&FP.hrs.find(h=>t.getTime()>=h.t&&t.getTime()<h.t+36e5);
-    const o=derive({...I,lux:null,time:`${hh}:${mm}`,...(fh?fh.wx:{})});const q=plan(o,'photo');pts.push({t,s:`${hh}:${mm}`,g:q.stop||(fh&&fh.lv===2)?6:fh&&fh.lv===1?Math.max(4,q.grade):q.grade,acc:q.acc})}
-  // whole-flight grade: worst slot from takeoff to landing, battery swaps included
-  const dur=p.time+p.sets*4+(p.sets-1)*6,span=Math.max(1,Math.ceil(dur/15));
-  const fl=pts.map((x,i)=>{const seg=pts.slice(i,i+span+1);if(i+span>=pts.length)return {...x,fg:6,facc:9};return {...x,fg:Math.max(...seg.map(z=>z.g)),facc:Math.max(...seg.map(z=>z.acc))}});
-  const nd=x=>Math.abs(x.t-sd.noon),ok=fl.filter(x=>x.fg<6);
-  const best=ok.length?ok.reduce((a,b)=>(b.fg<a.fg||(b.fg===a.fg&&(b.facc<a.facc-0.002||(Math.abs(b.facc-a.facc)<=0.002&&nd(b)<nd(a)))))?b:a):null;
+  const FP=fcPlan&&fcPlan.day===I.day?fcPlan:null,dur=flightDur(p),fl=slots(I,'photo',FP,dur,FP&&I.day===today()?Date.now():0),best=bestSlot(fl,sd.noon);
   const [ch,cm]=(I.time||'11:00').split(':').map(Number),cur=new Date(y,mo-1,dd,ch,cm);
   let ci=fl.findIndex(x=>x.t>=cur);if(ci<0)ci=fl.length-1;const mine=fl[ci];
   const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'];
-  const win=g=>{const xs=fl.filter(x=>x.fg<=g);return xs.length?[xs[0],xs[xs.length-1]]:null};
+  const win=g=>runAt(fl,best,g);
   const pos=d=>Math.max(0,Math.min(100,(d-start)/(end-start)*100));
   const better=best&&(best.fg<mine.fg||best.facc<mine.facc*0.9);
   const bw=best?win(best.fg):null,inWin=bw&&cur>=bw[0].t&&cur<=bw[1].t;
@@ -900,21 +908,25 @@ const dayl=t=>sunEl(new Date(t))>=-6&&sunEl(new Date(t+HR))>=-6;
 function days(md){if(!fc||!fc.hrs)return [];const H=Math.max(30,+$('hAbove').value||200),now=Date.now(),by={};
   fc.hrs.forEach(h=>{if(!dayl(h.t))return;const k=dkey(new Date(h.t));(by[k]=by[k]||[]).push({...grade(h,H,md),past:h.t+HR<=now})});
   return Object.keys(by).filter(k=>k>=today()).sort().slice(0,7).map(k=>({k,hrs:by[k]}))}
-function job(md){const I=read(),p=plan(I,md),setup=Math.max(0,+$('pSetup').value||0),sw=(p.sets-1)*5,need=p.time+sw+setup;
-  const ov=+$('pNeed').value>0?+$('pNeed').value*60:null;
-  return {need:ov||need,ov:!!ov,tot:tm(need),txt:`${p.lid?'LiDAR':'Photos'}, ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'}: about ${tm(p.time)} flying, ${p.sets} battery set${p.sets>1?'s':''}${sw?` (${sw} min of swaps)`:''}, plus ${setup} min setup = ${tm(need)}.`}}
-// the best k-hour stretch in a list of hours: fewest marginal hours, lowest gusts, highest sun, earliest
-function bestIn(hrs,k){let b=null,run=[];
-  for(const h of hrs){if(h.lv<2&&(!run.length||h.t-run[run.length-1].t===HR))run.push(h);else run=h.lv<2?[h]:[];
-    if(run.length>=k){const w=run.slice(-k),y=w.filter(x=>x.lv).length,g=Math.round(Math.max(...w.map(x=>x.gm))/3),e=Math.round(Math.min(...w.map(x=>x.el))/5);
-      if(!b||y<b.y||(y===b.y&&(g<b.g||(g===b.g&&e>b.e))))b={w,y,g,e}}}
-  return b&&b.w}
-// every flyable stretch (no no-go hours) long enough for the job, each with its best k-hour window
-function windows(d,needMin){const k=Math.max(1,Math.ceil(needMin/60-0.01)),live=d.hrs.filter(h=>!h.past),runs=[];let run=[];
-  live.forEach(h=>{if(h.lv<2&&(!run.length||h.t-run[run.length-1].t===HR))run.push(h);else{if(run.length)runs.push(run);run=h.lv<2?[h]:[]}});if(run.length)runs.push(run);
-  const ok=runs.filter(r=>r.length>=k).map(r=>{const w=bestIn(r,k);return {run:r,w,lv:w.some(h=>h.lv)?1:0,cats:uniq(w.flatMap(h=>h.why.filter(x=>x[0]===1).map(x=>x[2])))}});
-  const best=bestIn(live,k),long=runs.reduce((a,r)=>r.length>a.length?r:a,[]);
-  return {k,ok,best,long,lv:best?(best.some(h=>h.lv)?1:0):2}}
+const hourWx=h=>({wind:h.wm,gust:h.gm,temp:Math.round(h.T),sky:(h.wx||[]).some(x=>/smoke/.test(x))?'smoke':(h.wx||[]).some(x=>/haze/.test(x))?'thin':h.sky==null?$('sky').value:h.sky<=25?'clear':h.sky<=60?'partly':'over',precip:(h.pop||0)>=60,wdir:h.w<1?'':cmp(h.d)});
+const fpOf=d=>({hrs:d.hrs.map(h=>({t:h.t,lv:h.lv,wx:hourWx(h)}))});
+function job(md){const I=read(),p=plan(I,md),setup=Math.max(0,+$('pSetup').value||0),dur=flightDur(p),ov=+$('pNeed').value>0?+$('pNeed').value*60:null;
+  return {I,dur:ov||dur,setup,ov:!!ov,est:dur,txt:`${p.lid?'LiDAR':'Photos'}, ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'}: about ${tm(dur)} in the air with battery swaps (${tm(p.time)} flying, ${p.sets} battery set${p.sets>1?'s':''}).`}}
+const G7=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],gl=g=>g<=3?0:g<=5?1:2;
+const sclk=d=>{const h=d.getHours(),m=d.getMinutes();return (h%12||12)+(m?':'+pad2(m):'')+(h<12?' AM':' PM')};
+const srng=r=>`${sclk(r[0].t)}–${sclk(r[1].t)}`;
+const inFlight=(d,b,dur)=>d.hrs.filter(h=>h.t+HR>b.t.getTime()&&h.t<b.t.getTime()+dur*6e4);
+// the field tab's takeoff timeline, run on one forecast day: best start, the takeoff range around it, and any other flyable stretches
+// flight time the field tab will use once this start is planned: the weather it's given (worst wind, coldest hour) at that start time
+const durAt=(I,d,b,dur,md)=>{const fh=inFlight(d,b,dur);if(!fh.length)return dur;const w=hourWx(fh[0]);
+  return flightDur(plan(derive({...I,time:b.s,wind:Math.max(...fh.map(h=>h.wm)),gust:Math.max(...fh.map(h=>h.gm)),temp:Math.round(Math.min(...fh.map(h=>h.T))),sky:w.sky,precip:fh.some(h=>(h.pop||0)>=60)}),md))};
+function dayPlan(d,j,md){const I={...j.I,day:d.k,gWind:null,gGust:null,dWind:null,dGust:null,gTemp:null,met:null,wxToday:true},cut=d.k===today()?Date.now():0,noon=sunDay(d.k).noon;
+  let dur=j.dur,fl=slots(I,md,fpOf(d),dur,cut),best=bestSlot(fl,noon);
+  if(best&&!j.ov){const d2=durAt(I,d,best,dur,md);if(Math.ceil(d2/15)!==Math.ceil(dur/15)){dur=d2;fl=slots(I,md,fpOf(d),dur,cut);best=bestSlot(fl,noon)}}
+  const rng=best&&runAt(fl,best,best.fg);
+  const runs=[];let r=[];fl.forEach(x=>{if(x.fg<6)r.push(x);else{if(r.length)runs.push(r);r=[]}});if(r.length)runs.push(r);
+  const others=runs.filter(x=>!best||!x.includes(best)).map(x=>{const b=bestSlot(x,noon);return {b,rng:runAt(x,b,b.fg)}});
+  return {best,rng,others,dur,lv:best?gl(best.fg):2}}
 // how the weather changes through the day (light left out: it's the same every day and shows in the strip)
 function trend(d){const live=d.hrs.filter(h=>!h.past),LT=['low sun','dark','twilight'];if(!live.length)return '';
   const wl=h=>h.why.filter(x=>!LT.includes(x[2])).reduce((a,x)=>Math.max(a,x[0]),0),cats=(h,l)=>uniq(h.why.filter(x=>x[0]===l&&!LT.includes(x[2])).map(x=>x[2])).join(' and ');
@@ -928,40 +940,38 @@ function render2(){
   $('vField').setAttribute('aria-pressed',!pv);$('vPre').setAttribute('aria-pressed',pv);
   if(!pv)return;
   const md=pmd(),mdn=md==='photo'?'photos':'lidar';$('pMd').options[0].text=`Same as field tab (${mdn})`;
-  const j=job(md);$('pJob').textContent=j.ov?`Using your ${$('pNeed').value} hr window. From the field tab the job is about ${j.tot}.`:`From the field tab: ${j.txt} Enter hours to override.`;
+  const j=job(md);$('pJob').textContent=j.ov?`Using your ${$('pNeed').value} hr in the air. From the field tab the flight is about ${tm(j.est)}.`:`From the field tab: ${j.txt} Setup time sets when to be on site. Enter hours to override.`;
   const nm=AREAS[$('pArea').value][0];
   if(!busy){const st=$('pStat');if(!fc)st.textContent='Tap Get forecast for the hour-by-hour outlook.';else{const age=(Date.now()-fc.at)/6e4;
     st.textContent=`${AREAS[fc.area]?AREAS[fc.area][0]:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
   const D=days(md);
   if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML='<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
-  const res=D.map(d=>({...d,W:windows(d,j.need),tr:trend(d)}));
+  const res=D.map(d=>({...d,P:dayPlan(d,j,md),tr:trend(d)}));
   if(!selDay||!res.some(d=>d.k===selDay))selDay=(res.find(d=>d.hrs.some(h=>!h.past))||res[0]).k;
   const dn=k=>{const [y,m,dd]=k.split('-').map(Number),d=new Date(y,m-1,dd);return [k===today()?'Today':d.toLocaleDateString([],{weekday:'short'}),d.toLocaleDateString([],{month:'short',day:'numeric'})]};
-  const head=d=>{const W=d.W;if(d.hrs.every(h=>h.past))return 'Daylight over';if(!W.best)return W.long.length?`No ${W.k} hr window`:'No-go all day';return `${LV[W.lv]} ${wspan(W.best)}${W.ok.length>1?` +${W.ok.length-1} more`:''}`};
+  const head=d=>{const P=d.P;if(d.hrs.every(h=>h.past))return 'Daylight over';if(!P.best)return 'No-go all day';return `${G7[P.best.fg]} · take off ${srng(P.rng)}${P.others.length?` +${P.others.length} more`:''}`};
   $('pOut').innerHTML=res.map(d=>{const live=d.hrs.filter(h=>!h.past),src=live.length?live:d.hrs,mw=Math.max(...src.map(h=>h.wm)),mg=Math.max(...src.map(h=>h.gm)),pop=Math.max(...src.map(h=>h.pop||0)),lo=Math.min(...src.map(h=>h.T)),hi=Math.max(...src.map(h=>h.T)),[a,b]=dn(d.k);
     return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${h.lv}${h.past?' past':''}" title="${hr12(h.t)} ${LV[h.lv]}"></i>`).join('')}</span><span class="ds"><b>${head(d)}</b>${d.tr?` · ${head(d)==='No-go all day'?d.tr.replace(/^no-go all day \((.*)\)$/,'$1'):d.tr}`:''}</span><span class="ds">Wind to ${mw} g${mg} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
   $('pOut').querySelectorAll('button').forEach(b=>b.onclick=()=>{selDay=b.dataset.k;render2();if(innerWidth<900)$('pVer').scrollIntoView({behavior:'smooth',block:'start'})});
-  const d=res.find(x=>x.k===selDay),W=d.W,[a1,a2]=dn(d.k),H=n0(Math.max(30,+$('hAbove').value||200)),inw=new Set((W.best||[]).map(h=>h.t));
+  const d=res.find(x=>x.k===selDay),P=d.P,[a1,a2]=dn(d.k),H=n0(Math.max(30,+$('hAbove').value||200));
   $('pDayT').textContent=`Hour by hour · ${a1} ${a2} · ${nm} · ${mdn} · wind at ${H} ft`;
-  const trP=d.tr?`<p><b>Through the day:</b> ${cap(d.tr)}.</p>`:'';
-  if(!W.best){const reds=uniq(d.hrs.filter(h=>!h.past).flatMap(h=>h.why.filter(w=>w[0]===2).map(w=>w[2])));
-    $('pVer').className='pv l2';$('pVer').innerHTML=`<b class="big">No ${W.k} hr window ${a1==='Today'?'left today':'on '+a1+' '+a2}</b><p>${d.hrs.every(h=>h.past)?'Daylight is over for today.':W.long.length?`Longest flyable stretch is ${W.long.length} hr, ${wspan(W.long)}${W.long.some(h=>h.lv)?' (marginal)':''}. `:''}${reds.length?'No-go from '+reds.join(', ')+'.':''}</p>${trP}`}
-  else{const w=W.best,mw=Math.max(...w.map(h=>h.wm)),mg=Math.max(...w.map(h=>h.gm)),watch=uniq(w.flatMap(h=>h.why.filter(x=>x[0]===1).map(x=>x[1]))).slice(0,3);
-    const others=W.ok.filter(o=>o.w[0].t!==w[0].t);
-    $('pVer').className='pv l'+W.lv;$('pVer').innerHTML=`<b class="big">${LV[W.lv]}: ${a1} ${a2}, ${wspan(w)}</b><p>Best ${w.length} hr window for this ${mdn} job. Wind up to ${mw} mph gusting ${mg} at ${H} ft, ${rng(Math.min(...w.map(h=>h.T)),Math.max(...w.map(h=>h.T)))} °F, rain chance up to ${n0(Math.max(...w.map(h=>h.pop||0)))}%.${watch.length?` Watch: ${watch.join('; ')}. Confirm with the Kestrel and drone on site.`:''}</p>${trP}`+
-      (others.length?`<div class="pw"><b>Other windows</b>${others.map((o,i)=>`<div><span>${wspan(o.w)} · ${LV[o.lv].toLowerCase()}${o.cats.length?` (${o.cats.join(', ')})`:''}${o.run.length>o.w.length?` · flyable ${wspan(o.run)}`:''}</span><button type="button" class="lnk" data-i="${i}">Plan this</button></div>`).join('')}</div>`:'')+
-      `<button type="button" class="mbtn" id="pPlan">Plan this window</button>`;
-    $('pPlan').onclick=()=>usePlan(w,nm,md);$('pVer').querySelectorAll('.pw button').forEach(b=>b.onclick=()=>usePlan(others[+b.dataset.i].w,nm,md))}
+  const trP=d.tr?`<p><b>Through the day:</b> ${cap(d.tr)}.</p>`:'';let hi=new Set();
+  if(!P.best){const reds=uniq(d.hrs.filter(h=>!h.past).flatMap(h=>h.why.filter(w=>w[0]===2).map(w=>w[2])));
+    $('pVer').className='pv l2';$('pVer').innerHTML=`<b class="big">No takeoff time works ${a1==='Today'?'for the rest of today':'on '+a1+' '+a2}</b><p>${d.hrs.every(h=>h.past)?'Daylight is over for today.':`No start time keeps the whole ${tm(j.dur)} flight out of no-go weather or light.`}${reds.length?' No-go from '+reds.join(', ')+'.':''}</p>${trP}`}
+  else{const b=P.best,fh=inFlight(d,b,P.dur),mw=Math.max(...fh.map(h=>h.wm)),mg=Math.max(...fh.map(h=>h.gm)),watch=uniq(fh.flatMap(h=>h.why.filter(x=>x[0]===1).map(x=>x[1]))).slice(0,3),onsite=new Date(b.t.getTime()-j.setup*6e4);
+    const r0=P.rng[0].t.getTime(),r1=P.rng[1].t.getTime()+P.dur*6e4;hi=new Set(d.hrs.filter(h=>h.t+HR>r0&&h.t<r1).map(h=>h.t));
+    $('pVer').className='pv l'+P.lv;$('pVer').innerHTML=`<b class="big">${G7[b.fg]}: ${a1} ${a2}, take off ${srng(P.rng)}</b><p>Best start ${sclk(b.t)}: the whole ${tm(P.dur)} ${mdn} flight stays ${G7[b.fg]} (about ±${b.facc.toFixed(3)} ft)${j.setup?`. Be on site by ${sclk(onsite)} for ${j.setup} min of setup`:''}. During that flight: wind up to ${mw} mph gusting ${mg} at ${H} ft, ${rng(Math.min(...fh.map(h=>h.T)),Math.max(...fh.map(h=>h.T)))} °F, rain chance up to ${n0(Math.max(...fh.map(h=>h.pop||0)))}%.${watch.length?` Watch: ${watch.join('; ')}. Confirm with the Kestrel and drone on site.`:''}</p>${trP}`+
+      (P.others.length?`<div class="pw"><b>Other times</b>${P.others.map((o,i)=>`<div><span>${G7[o.b.fg]} · take off ${srng(o.rng)}, best ${sclk(o.b.t)}</span><button type="button" class="lnk" data-i="${i}">Plan this</button></div>`).join('')}</div>`:'')+
+      `<button type="button" class="mbtn" id="pPlan">Plan ${sclk(b.t)} takeoff</button>`;
+    $('pPlan').onclick=()=>usePlan(b,P.rng,nm,md,d,P.dur);$('pVer').querySelectorAll('.pw button').forEach(x=>x.onclick=()=>{const o=P.others[+x.dataset.i];usePlan(o.b,o.rng,nm,md,d,P.dur)})}
   $('pTbl').innerHTML='<thead><tr><th>Time</th><th>Call</th><th>Wind</th><th>Gust</th><th>From</th><th>Temp</th><th>Rain</th><th>Sky</th><th>Why</th></tr></thead><tbody>'+d.hrs.map(h=>{const dir=h.w<1?'Calm':cmp(h.d),sky=[skyTxt(h.sky),wxTxt(h.wx)].filter(Boolean).join(', '),why=h.past?'Past':h.why.map(x=>x[1]).join('; ')||'Clear to fly';
-    return `<tr class="${h.past?'past':''}${inw.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][h.lv]}">${LV[h.lv]}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
-function usePlan(w,nm,md){const s0=new Date(w[0].t),dd=days(md).find(x=>x.k===dkey(s0)),skyOf=h=>(h.wx||[]).some(x=>/smoke/.test(x))?'smoke':(h.wx||[]).some(x=>/haze/.test(x))?'thin':h.sky==null?$('sky').value:h.sky<=25?'clear':h.sky<=60?'partly':'over';
-  fcPlan=dd?{day:dkey(s0),area:nm,win:wspan(w),hrs:dd.hrs.map(h=>({t:h.t,lv:h.lv,wx:{wind:h.wm,gust:h.gm,temp:Math.round(h.T),sky:skyOf(h),precip:(h.pop||0)>=60,wdir:h.w<1?'':cmp(h.d)}}))}:null;
-  const s=s0,now=Date.now(),wm=Math.max(...w.map(h=>h.wm)),gm=Math.max(...w.map(h=>h.gm)),h0=w[0],pk=w.reduce((a,h)=>h.wm>a.wm?h:a),pop=Math.max(...w.map(h=>h.pop||0)),wx=w.flatMap(h=>h.wx||[]);
-  $('day').value=dkey(s);$('time').value=w[0].t<=now?nowT():`${pad2(s.getHours())}:00`;
-  $('wind').value=wm;$('gust').value=gm;$('temp').value=Math.round(Math.min(...w.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
-  $('sky').value=wx.some(x=>/smoke/.test(x))?'smoke':wx.some(x=>/haze/.test(x))?'thin':h0.sky==null?$('sky').value:h0.sky<=25?'clear':h0.sky<=60?'partly':'over';
-  $('precip').checked=pop>=60;$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
-  $('mStat').textContent=`Filled from the ${nm} forecast for ${s.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, ${wspan(w)}: highest wind and gusts in that window, lowest temperature. Get the METAR and Kestrel readings on site.`;
+    return `<tr class="${h.past?'past':''}${hi.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][h.lv]}">${LV[h.lv]}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
+function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)=>h.wm>a.wm?h:a),w=hourWx(fh[0]);
+  fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,...fpOf(d)};
+  $('day').value=d.k;$('time').value=b.s;
+  $('wind').value=Math.max(...fh.map(h=>h.wm));$('gust').value=Math.max(...fh.map(h=>h.gm));$('temp').value=Math.round(Math.min(...fh.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
+  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
+  $('mStat').textContent=`Filled from the ${nm} forecast for ${b.t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, takeoff ${sclk(b.t)}: highest wind and gusts during the flight, lowest temperature. Get the METAR and Kestrel readings on site.`;
   view='field';render2();render();window.scrollTo({top:0})}
 async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
   try{const pt=await jget(`https://api.weather.gov/points/${la},${lo}`),u=pt&&pt.properties&&pt.properties.forecastGridData;if(!u)throw new Error('no grid');

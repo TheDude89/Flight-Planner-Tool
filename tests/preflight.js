@@ -59,7 +59,11 @@ console.log('field verdict before/after:',fieldBefore,'→',await p.$eval('#verd
 await p.evaluate(()=>{const f=JSON.parse(localStorage.getItem('fspFc'));f.hrs.forEach(h=>{const d=new Date(h.t);if(d.getDate()===20){h.w=3;h.g=5;h.wx=d.getHours()<12?['fog']:[]}});localStorage.setItem('fspFc',JSON.stringify(f))});
 await p.reload();await p.clock.runFor(300);const mon=(await p.$$eval('#pOut button',a=>a.map(x=>x.dataset.k))).indexOf('2026-12-20');await p.click(`#pOut button:nth-child(${mon+1})`);
 console.log('Sun 20 with fog until noon:',await p.$eval('#pVer b',e=>e.textContent));
+const preRange=await p.$eval('#pVer b',e=>e.textContent.split('take off ')[1]);const preBest=await p.$eval('#pVer p',e=>e.textContent.match(/Best start ([^:]+(?::\d\d)? [AP]M)/)[1]);
 await p.click('#pPlan');await p.clock.runFor(200);
+const fRange=await p.$eval('#when tbody tr td:last-child',e=>e.textContent),fBest=await p.$eval('#when b',e=>e.textContent.replace('Good start: ',''));
+const norm=x=>x.replace(/:00/g,'').replace(/\s*[–-]\s*/,'–').trim();
+console.log('  Pre-flight vs field: range',preRange,'|',fRange,'| best',preBest,'|',fBest,'| match:',norm(preRange)===norm(fRange)&&norm(preBest)===norm(fBest)?'yes':'NO');
 console.log('  field time:',await p.$eval('#time',e=>e.value),'| when:',await p.$eval('#when',e=>e.innerText.split('\n').filter(Boolean).slice(0,4).join(' / ')));
 console.log('  when footnote:',await p.$eval('#when p:last-child',e=>e.textContent.slice(0,200)));
 await p.fill('#wind','5');console.log('  after typing wind:',await p.$eval('#when p:last-child',e=>/forecast hour by hour/.test(e.textContent)?'still using forecast':'back to constant weather'));
