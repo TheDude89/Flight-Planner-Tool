@@ -61,7 +61,7 @@ await p.reload();await p.clock.runFor(300);const mon=(await p.$$eval('#pOut butt
 console.log('Sun 20 with fog until noon:',await p.$eval('#pVer b',e=>e.textContent));
 const preRange=await p.$eval('#pVer b',e=>e.textContent.split('take off ')[1]);const preBest=await p.$eval('#pVer p',e=>e.textContent.match(/Take off at (\d+(?::\d\d)? [AP]M)/)[1]);
 await p.click('#pPlan');await p.clock.runFor(200);
-const fRange=await p.$eval('#when tbody tr td:last-child',e=>e.textContent),fBest=await p.$eval('#when b',e=>e.textContent.replace('Good start: ',''));
+const fRange=await p.$eval('#when tbody tr td:last-child',e=>e.textContent),fBest=await p.$eval('#when b',e=>e.textContent.replace(/^(Good start|Best start today): /,''));
 const norm=x=>x.replace(/:00/g,'').replace(/\s*[–-]\s*/,'–').trim();
 console.log('  Pre-flight vs field: range',preRange,'|',fRange,'| best',preBest,'|',fBest,'| match:',norm(preRange)===norm(fRange)&&norm(preBest)===norm(fBest)?'yes':'NO');
 console.log('  field time:',await p.$eval('#time',e=>e.value),'| when:',await p.$eval('#when',e=>e.innerText.split('\n').filter(Boolean).slice(0,4).join(' / ')));
