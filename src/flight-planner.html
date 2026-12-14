@@ -389,7 +389,12 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       </div>
     </div>
     <div class="card">
-      <h2><i>2</i>7-day outlook<small>daylight hours</small></h2>
+      <h2><i>2</i>Ground right now</h2>
+      <div class="chips" role="radiogroup" aria-label="Ground"><label><input type="radio" name="pGround" value="dry">Dry ground</label><label><input type="radio" name="pGround" value="wet">Water or puddles</label><label><input type="radio" name="pGround" value="snow">Snow on the ground</label></div>
+      <div class="hint" id="pGHint"></div>
+    </div>
+    <div class="card">
+      <h2><i>3</i>7-day outlook<small>daylight hours</small></h2>
       <div class="ol" id="pOut"></div>
       <div class="pleg"><span><i style="background:#0b7a3e"></i>Go</span><span><i style="background:#e09a1a"></i>Marginal</span><span><i style="background:#d0021b"></i>No-go</span><span><i style="background:var(--line)"></i>No data</span></div>
     </div>
@@ -399,7 +404,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="ta pta">
       <div class="ttl"><h2 id="pDayT">Hour by hour</h2></div>
       <div class="scroll"><table class="ht" id="pTbl"></table></div>
-      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. Marginal hours count as Fair at best and no-go hours as Do not fly. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
+      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). Ground right now applies to every day shown, as on the field tab: snow on the ground is no-go; water or puddles is marginal for photos and no-go for lidar. For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. Marginal hours count as Fair at best and no-go hours as Do not fly. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
     </div>
   </div>
 </section>
@@ -868,13 +873,15 @@ render();
 // ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, windows, 7-day outlook ----
 {
 const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]};
-const HR=36e5,PD={area:'nampa',need:'',setup:30,md:'auto'},LV=['Go','Marginal','No-go'];
+const HR=36e5,PD={area:'nampa',need:'',setup:30,md:'auto',ground:'dry',gAt:''},LV=['Go','Marginal','No-go'];
 let pre={...PD};try{pre={...PD,...JSON.parse(localStorage.getItem('fspPre')||'{}')}}catch(e){}
 let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
 let view='pre'; // the app always opens on Pre-flight
 let selDay=null,busy=false;
 $('pArea').value=AREAS[pre.area]?pre.area:'nampa';$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
-const savePre=()=>{pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value,md:$('pMd').value};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
+const gnd=()=>(document.querySelector('input[name=pGround]:checked')||{}).value||'dry';
+document.querySelectorAll('input[name=pGround]').forEach(r=>r.checked=r.value===(['dry','wet','snow'].includes(pre.ground)?pre.ground:'dry'));
+const savePre=()=>{const g=gnd();pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value,md:$('pMd').value,ground:g,gAt:g===pre.ground&&pre.gAt?pre.gAt:today()};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
 const pmd=()=>$('pMd').value==='auto'?cur():$('pMd').value;
 const dkey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const hr12=t=>{const h=new Date(t).getHours();return (h%12||12)+(h<12?' AM':' PM')};
@@ -893,19 +900,21 @@ function parseGrid(pr){const H={};
   spread('weather','wx',v=>(v||[]).filter(z=>z&&z.weather).map(z=>z.weather));
   return Object.values(H).filter(h=>h.w!=null&&h.T!=null).sort((a,b)=>a.t-b.t)}
 // one hour: level 0 go, 1 marginal, 2 no-go; why = [level, text, category]; level-0 entries are notes
-function grade(h,H,md){const f=hf(H,33),wm=Math.round(h.w*f),gm=Math.round(h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:h.w*f*1.3),why=[],el=sunEl(new Date(h.t+HR/2));let lv=0;
+function grade(h,H,md,gr=gnd()){const f=hf(H,33),wm=Math.round(h.w*f),gm=Math.round(h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:h.w*f*1.3),why=[],el=sunEl(new Date(h.t+HR/2));let lv=0;
   const up=(l,s,c)=>{lv=Math.max(lv,l);why.push([l,s,c])};
   if(wm>20||gm>25)up(2,`Wind ${wm} gusting ${gm} mph`,'wind');else if(wm>=15||gm>20)up(1,`Wind ${wm} gusting ${gm} mph`,'wind');
   const pop=h.pop||0;if(pop>=60)up(2,`${n0(pop)}% rain or snow`,'rain');else if(pop>=30)up(1,`${n0(pop)}% rain or snow`,'rain');
   const wx=h.wx||[];if(wx.some(x=>/thunder/.test(x)))up(2,'Thunderstorms','thunderstorms');else if(wx.some(x=>/fog|freezing/.test(x)))up(1,wxTxt(wx.filter(x=>/fog|freezing/.test(x))),'fog or freezing rain');
   if(h.vis!=null&&h.vis<3)up(2,`Visibility ${h.vis.toFixed(1)} mi`,'visibility');
   if(h.T<-4)up(2,`${n0(h.T)} °F, below the L3 rating`,'cold');else if(h.T<15)up(1,`${n0(h.T)} °F, cold batteries`,'cold');
+  if(gr==='snow')up(2,md==='lidar'?'Snow on the ground: lidar measures the snow, not the dirt':'Snow on the ground: no texture, hides the real surface','snow');
+  else if(gr==='wet')md==='lidar'?up(2,'Water or puddles: weak or no lidar returns','wet ground'):up(1,'Water or puddles: reflections match poorly','wet ground');
   if(md==='photo'){if(el<0)up(2,'Sun down, too dark for photos','dark');else if(el<10)up(1,`Low sun (${Math.round(el)}°), weak light for photos`,'low sun')}
   else if(el<0)up(1,'Sun down: RGB colors will be dark; anti-collision lights on (Part 107)','twilight');else if(el<10)up(1,`Low sun (${Math.round(el)}°): RGB colors will be dark`,'low sun');
   return {...h,lv,why,wm,gm,el}}
 const dayl=t=>sunEl(new Date(t))>=-6&&sunEl(new Date(t+HR))>=-6;
-function days(md){if(!fc||!fc.hrs)return [];const H=Math.max(30,+$('hAbove').value||200),now=Date.now(),by={};
-  fc.hrs.forEach(h=>{if(!dayl(h.t))return;const k=dkey(new Date(h.t));(by[k]=by[k]||[]).push({...grade(h,H,md),past:h.t+HR<=now})});
+function days(md,gr){if(!fc||!fc.hrs)return [];const H=Math.max(30,+$('hAbove').value||200),now=Date.now(),by={};
+  fc.hrs.forEach(h=>{if(!dayl(h.t))return;const k=dkey(new Date(h.t));(by[k]=by[k]||[]).push({...grade(h,H,md,gr),past:h.t+HR<=now})});
   return Object.keys(by).filter(k=>k>=today()).sort().slice(0,7).map(k=>({k,hrs:by[k]}))}
 const hourWx=h=>({wind:h.wm,gust:h.gm,temp:Math.round(h.T),sky:(h.wx||[]).some(x=>/smoke/.test(x))?'smoke':(h.wx||[]).some(x=>/haze/.test(x))?'thin':h.sky==null?$('sky').value:h.sky<=25?'clear':h.sky<=60?'partly':'over',precip:(h.pop||0)>=60,wdir:h.w<1?'':cmp(h.d)});
 const fpOf=d=>({hrs:d.hrs.map(h=>({t:h.t,lv:h.lv,wx:hourWx(h)}))});
@@ -919,7 +928,7 @@ const inFlight=(d,b,dur)=>d.hrs.filter(h=>h.t+HR>b.t.getTime()&&h.t<b.t.getTime(
 // flight time the field tab will use once this start is planned: the weather it's given (worst wind, coldest hour) at that start time
 const durAt=(I,d,b,dur,md)=>{const fh=inFlight(d,b,dur);if(!fh.length)return dur;const w=hourWx(fh[0]);
   return flightDur(plan(derive({...I,time:b.s,wind:Math.max(...fh.map(h=>h.wm)),gust:Math.max(...fh.map(h=>h.gm)),temp:Math.round(Math.min(...fh.map(h=>h.T))),sky:w.sky,precip:fh.some(h=>(h.pop||0)>=60)}),md))};
-function dayPlan(d,j,md){const I={...j.I,day:d.k,gWind:null,gGust:null,dWind:null,dGust:null,gTemp:null,met:null,wxToday:true},cut=d.k===today()?Date.now():0;
+function dayPlan(d,j,md,gr=gnd()){const I={...j.I,day:d.k,gWind:null,gGust:null,dWind:null,dGust:null,gTemp:null,met:null,wxToday:true,snow:gr==='snow',wet:gr==='wet'},cut=d.k===today()?Date.now():0;
   let dur=j.dur,fl=slots(I,md,fpOf(d),dur,cut),best=bestSlot(fl);
   if(best&&!j.ov){const d2=durAt(I,d,best,dur,md);if(Math.ceil(d2/15)!==Math.ceil(dur/15)){dur=d2;fl=slots(I,md,fpOf(d),dur,cut);best=bestSlot(fl)}}
   const rng=best&&runAt(fl,best,best.fg);
@@ -929,7 +938,7 @@ function dayPlan(d,j,md){const I={...j.I,day:d.k,gWind:null,gGust:null,dWind:nul
 // how the weather changes through the day (light left out: it's the same every day and shows in the strip)
 function trend(d){const live=d.hrs.filter(h=>!h.past),LT=['low sun','dark','twilight'];if(!live.length)return '';
   const wl=h=>h.why.filter(x=>!LT.includes(x[2])).reduce((a,x)=>Math.max(a,x[0]),0),cats=(h,l)=>uniq(h.why.filter(x=>x[0]===l&&!LT.includes(x[2])).map(x=>x[2])).join(' and ');
-  const L=live.map(wl);if(L.every(l=>l===L[0]))return L[0]?`${LV[L[0]].toLowerCase()} all day (${uniq(live.map(h=>cats(h,L[0]))).join(', ')})`:'';
+  const L=live.map(wl);if(L.every(l=>l===L[0]))return L[0]?`${LV[L[0]].toLowerCase()} all day (${uniq(live.flatMap(h=>cats(h,L[0]).split(' and '))).join(', ')})`:'';
   const ev=[];if(L[0])ev.push(`${LV[L[0]].toLowerCase()} early (${cats(live[0],L[0])})`);
   live.forEach((h,i)=>{if(!i||L[i]===L[i-1])return;ev.push(L[i]>L[i-1]?`${LV[L[i]].toLowerCase()} from ${hr12(h.t)} (${cats(h,L[i])})`:L[i]?`eases to marginal ${hr12(h.t)}`:`clears ${hr12(h.t)}`)});
   return ev.length>4?ev.slice(0,4).join(', ')+', …':ev.join(', ')}
@@ -940,23 +949,27 @@ function render2(){
   if(!pv)return;
   const md=pmd(),mdn=md==='photo'?'photos':'lidar';$('pMd').options[0].text=`Same as field tab (${mdn})`;
   const j=job(md);$('pJob').textContent=j.ov?`Using your ${$('pNeed').value} hr in the air. From the field tab the flight is about ${tm(j.est)}.`:`From the field tab: ${j.txt} Setup time sets when to be on site. Enter hours to override.`;
+  {const g=gnd(),old=pre.gAt&&pre.gAt<today()&&g!=='dry',ds=pre.gAt?new Date(pre.gAt+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):'';
+   $('pGHint').textContent=(g==='snow'?'Every day is no-go until the ground clears. ':g==='wet'?(md==='lidar'?'No-go for lidar, marginal for photos, until it dries. ':'Marginal for photos (no-go for lidar) until it dries. '):'Snow and standing water change the surface: pick what the site looks like today. ')+(old?`You set this on ${ds}. Still true? Change it when the ground changes.`:'');$('pGHint').style.color=old?'var(--amb)':''}
   const nm=AREAS[$('pArea').value][0];
   if(!busy){const st=$('pStat');if(!fc)st.textContent='Tap Get forecast for the hour-by-hour outlook.';else{const age=(Date.now()-fc.at)/6e4;
     st.textContent=`${AREAS[fc.area]?AREAS[fc.area][0]:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
   const D=days(md);
   if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML='<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
-  const res=D.map(d=>({...d,P:dayPlan(d,j,md),tr:trend(d)}));
+  const gr=gnd(),Dd=gr==='dry'?null:days(md,'dry');
+  const res=D.map((d,i)=>({...d,P:dayPlan(d,j,md),tr:trend(d),Pd:Dd&&Dd[i]&&Dd[i].k===d.k?dayPlan(Dd[i],j,md,'dry'):null}));
+  const ifc=d=>d.Pd?(d.Pd.best?`${G7[d.Pd.best.fg]} · take off ${srng(d.Pd.rng)}`:'still no-go from the weather'):'';
   if(!selDay||!res.some(d=>d.k===selDay))selDay=(res.find(d=>d.hrs.some(h=>!h.past))||res[0]).k;
   const dn=k=>{const [y,m,dd]=k.split('-').map(Number),d=new Date(y,m-1,dd);return [k===today()?'Today':d.toLocaleDateString([],{weekday:'short'}),d.toLocaleDateString([],{month:'short',day:'numeric'})]};
   const head=d=>{const P=d.P;if(d.hrs.every(h=>h.past))return 'Daylight over';if(!P.best)return 'No-go all day';return `${G7[P.best.fg]} · take off ${srng(P.rng)}${P.others.length?` +${P.others.length} more`:''}`};
   $('pOut').innerHTML=res.map(d=>{const live=d.hrs.filter(h=>!h.past),src=live.length?live:d.hrs,mw=Math.max(...src.map(h=>h.wm)),mg=Math.max(...src.map(h=>h.gm)),pop=Math.max(...src.map(h=>h.pop||0)),lo=Math.min(...src.map(h=>h.T)),hi=Math.max(...src.map(h=>h.T)),[a,b]=dn(d.k);
-    return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${h.lv}${h.past?' past':''}" title="${hr12(h.t)} ${LV[h.lv]}"></i>`).join('')}</span><span class="ds"><b>${head(d)}</b>${d.tr?` · ${head(d)==='No-go all day'?d.tr.replace(/^no-go all day \((.*)\)$/,'$1'):d.tr}`:''}</span><span class="ds">Wind to ${mw} g${mg} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
+    return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${h.lv}${h.past?' past':''}" title="${hr12(h.t)} ${LV[h.lv]}"></i>`).join('')}</span><span class="ds"><b>${head(d)}</b>${d.tr?` · ${head(d)==='No-go all day'?d.tr.replace(/^no-go all day \((.*)\)$/,'$1'):d.tr}`:''}</span>${d.Pd&&!d.hrs.every(h=>h.past)?`<span class="ds">If the ground clears: <b>${ifc(d)}</b></span>`:''}<span class="ds">Wind to ${mw} g${mg} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
   $('pOut').querySelectorAll('button').forEach(b=>b.onclick=()=>{selDay=b.dataset.k;render2();if(innerWidth<900)$('pVer').scrollIntoView({behavior:'smooth',block:'start'})});
   const d=res.find(x=>x.k===selDay),P=d.P,[a1,a2]=dn(d.k),H=n0(Math.max(30,+$('hAbove').value||200));
   $('pDayT').textContent=`Hour by hour · ${a1} ${a2} · ${nm} · ${mdn} · wind at ${H} ft`;
   const trP=d.tr?`<p><b>Through the day:</b> ${cap(d.tr)}.</p>`:'';let hi=new Set();
   if(!P.best){const reds=uniq(d.hrs.filter(h=>!h.past).flatMap(h=>h.why.filter(w=>w[0]===2).map(w=>w[2])));
-    $('pVer').className='pv l2';$('pVer').innerHTML=`<b class="big">No takeoff time works ${a1==='Today'?'for the rest of today':'on '+a1+' '+a2}</b><p>${d.hrs.every(h=>h.past)?'Daylight is over for today.':`No start time keeps the whole ${tm(j.dur)} flight out of no-go weather or light.`}${reds.length?' No-go from '+reds.join(', ')+'.':''}</p>${trP}`}
+    $('pVer').className='pv l2';$('pVer').innerHTML=`<b class="big">No takeoff time works ${a1==='Today'?'for the rest of today':'on '+a1+' '+a2}</b><p>${d.hrs.every(h=>h.past)?'Daylight is over for today.':`No start time keeps the whole ${tm(j.dur)} flight out of no-go weather or light.`}${reds.length?' No-go from '+reds.join(', ')+'.':''}</p>${d.Pd&&!d.hrs.every(h=>h.past)?`<p><b>If the ground clears:</b> ${ifc(d)}.</p>`:''}${trP}`}
   else{const b=P.best,fh=inFlight(d,b,P.dur),mw=Math.max(...fh.map(h=>h.wm)),mg=Math.max(...fh.map(h=>h.gm)),watch=uniq(fh.flatMap(h=>h.why.filter(x=>x[0]===1).map(x=>x[1]))).slice(0,3),onsite=new Date(b.t.getTime()-j.setup*6e4);
     const r0=P.rng[0].t.getTime(),r1=P.rng[1].t.getTime()+P.dur*6e4;hi=new Set(d.hrs.filter(h=>h.t+HR>r0&&h.t<r1).map(h=>h.t));
     $('pVer').className='pv l'+P.lv;$('pVer').innerHTML=`<b class="big">${G7[b.fg]}: ${a1} ${a2}, take off ${srng(P.rng)}</b><p>Take off at ${sclk(b.t)}, when the ${G7[b.fg]} window opens; any start until ${sclk(P.rng[1].t)} keeps the whole ${tm(P.dur)} ${mdn} flight ${G7[b.fg]} (about ±${b.facc.toFixed(3)} ft).${j.setup?` Be on site by ${sclk(onsite)} for ${j.setup} min of setup.`:''} During that flight: wind up to ${mw} mph gusting ${mg} at ${H} ft, ${rng(Math.min(...fh.map(h=>h.T)),Math.max(...fh.map(h=>h.T)))} °F, rain chance up to ${n0(Math.max(...fh.map(h=>h.pop||0)))}%.${watch.length?` Watch: ${watch.join('; ')}. Confirm with the Kestrel and drone on site.`:''}</p>${trP}`+
@@ -969,7 +982,7 @@ function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)
   fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,...fpOf(d)};
   $('day').value=d.k;$('time').value=b.s;
   $('wind').value=Math.max(...fh.map(h=>h.wm));$('gust').value=Math.max(...fh.map(h=>h.gm));$('temp').value=Math.round(Math.min(...fh.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
-  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
+  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
   $('mStat').textContent=`Filled from the ${nm} forecast for ${b.t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, takeoff ${sclk(b.t)}: highest wind and gusts during the flight, lowest temperature. Get the METAR and Kestrel readings on site.`;
   view='field';render2();render();window.scrollTo({top:0})}
 async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
@@ -983,6 +996,7 @@ const setView=v=>{view=v;render2();if(v==='pre'&&stale())getFc()};
 $('vField').onclick=()=>{setView('field');render()};$('vPre').onclick=()=>setView('pre');
 $('pGet').onclick=getFc;$('pArea').addEventListener('input',()=>{savePre();selDay=null;render2();getFc()});
 ['pNeed','pSetup','pMd'].forEach(k=>$(k).addEventListener('input',()=>{savePre();render2()}));
+document.querySelectorAll('input[name=pGround]').forEach(r=>r.addEventListener('change',()=>{savePre();render2()}));
 render2();if(view==='pre'&&stale())getFc();
 }
 }

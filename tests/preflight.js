@@ -67,6 +67,17 @@ console.log('  Pre-flight vs field: range',preRange,'|',fRange,'| best',preBest,
 console.log('  field time:',await p.$eval('#time',e=>e.value),'| when:',await p.$eval('#when',e=>e.innerText.split('\n').filter(Boolean).slice(0,4).join(' / ')));
 console.log('  when footnote:',await p.$eval('#when p:last-child',e=>e.textContent.slice(0,200)));
 await p.fill('#wind','5');console.log('  after typing wind:',await p.$eval('#when p:last-child',e=>/forecast hour by hour/.test(e.textContent)?'still using forecast':'back to constant weather'));
+// ground right now: snow is no-go every day; water is marginal for photos, no-go for lidar; Plan carries it to the field tab
+await p.click('#vPre');await p.click('#pOut button:nth-child(1)');
+await p.check('input[name=pGround][value=snow]');
+console.log('snow:',(await p.$$eval('#pOut button',a=>a.map(x=>x.querySelectorAll('.ds')[0].textContent+' / '+(x.querySelectorAll('.ds')[1].textContent)))).join(' | '),'| hint:',await p.$eval('#pGHint',e=>e.textContent));
+await p.check('input[name=pGround][value=wet]');
+console.log('wet, photos:',await p.$eval('#pVer b',e=>e.textContent),'|',await p.$eval('#pTbl tbody tr:nth-child(3) td.why',e=>e.textContent));
+await p.selectOption('#pMd','lidar');console.log('wet, lidar:',await p.$eval('#pVer b',e=>e.textContent));await p.selectOption('#pMd','auto');
+await p.click('#pPlan');console.log('  field chips after Plan: wet',await p.$eval('#wet',e=>e.checked),'snow',await p.$eval('#snow',e=>e.checked));
+await p.click('#vPre');await p.check('input[name=pGround][value=snow]');
+await p.clock.runFor(36*36e5);await p.click('#vPre');console.log('next day hint:',await p.$eval('#pGHint',e=>e.textContent));
+await p.check('input[name=pGround][value=dry]');console.log('dry again:',await p.$eval('#pVer b',e=>e.textContent));
 // offline: shows last download
 await p.unroute('https://api.weather.gov/**');await p.route('https://api.weather.gov/**',r=>r.abort());
 await p.click('#vPre');await p.selectOption('#pArea','kuna');await p.clock.runFor(800);
