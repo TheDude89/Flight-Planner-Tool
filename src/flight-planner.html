@@ -870,6 +870,8 @@ $('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabl
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
 render();
+// test hook: only with ?test in the URL (tests/standards.js); never used by the app itself
+if(/[?&]test\b/.test(location.search))window.__fsp={D,plan,mk:ov=>{const o={...D,...ov};OPT.forEach(k=>{if(o[k]===''||o[k]===undefined)o[k]=null});o.hAbove=Math.max(30,+o.hAbove);o.met=null;o.wxToday=true;o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;return derive(o)}};
 // ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, windows, 7-day outlook ----
 {
 const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]};
