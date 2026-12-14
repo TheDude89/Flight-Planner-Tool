@@ -704,7 +704,7 @@ function draw(){
 }
 const ro=new ResizeObserver(draw);ro.observe($('fig'));
 
-let recMode='photo',tgt=null;
+let recMode='photo',tgt=null,fcPlan=null; // fcPlan: forecast hours for the day, set by Pre-flight's Plan this window
 const GN=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'];
 function cands(I,md,p){const c=[],sd=sunDay(I.day||today()),setv=(id,v)=>{const e=$(id);if(e.type==='checkbox')e.checked=v;else e.value=v};
   if(I.hAbove>150)c.push({lab:'Fly the Maximum tier at 150 ft',mod:o=>{o.tier='max';o.hAbove=150},ap:()=>{setv('tier','max');setv('hAbove',150)}});
@@ -734,7 +734,9 @@ function showWhen(I,md,p){const box=$('when');
   const luxNow=I.lux!=null;if(md==='lidar')p=plan(I,'photo');
   const sd=sunDay(I.day||today());if(!sd.set||!sd.from){box.hidden=true;return}
   const [y,mo,dd]=(I.day||today()).split('-').map(Number),start=new Date(y,mo-1,dd,7,0),end=new Date(y,mo-1,dd,18,0);
-  const pts=[];for(let t=new Date(start);t<=end;t=new Date(t.getTime()+15*60000)){const hh=pad2(t.getHours()),mm=pad2(t.getMinutes()),o=derive({...I,lux:null,time:`${hh}:${mm}`});const q=plan(o,'photo');pts.push({t,s:`${hh}:${mm}`,g:q.stop?6:q.grade,acc:q.acc})}
+  const pts=[];const FP=fcPlan&&fcPlan.day===I.day?fcPlan:null;
+  for(let t=new Date(start);t<=end;t=new Date(t.getTime()+15*60000)){const hh=pad2(t.getHours()),mm=pad2(t.getMinutes()),fh=FP&&FP.hrs.find(h=>t.getTime()>=h.t&&t.getTime()<h.t+36e5);
+    const o=derive({...I,lux:null,time:`${hh}:${mm}`,...(fh?fh.wx:{})});const q=plan(o,'photo');pts.push({t,s:`${hh}:${mm}`,g:q.stop||(fh&&fh.lv===2)?6:fh&&fh.lv===1?Math.max(4,q.grade):q.grade,acc:q.acc})}
   // whole-flight grade: worst slot from takeoff to landing, battery swaps included
   const dur=p.time+p.sets*4+(p.sets-1)*6,span=Math.max(1,Math.ceil(dur/15));
   const fl=pts.map((x,i)=>{const seg=pts.slice(i,i+span+1);if(i+span>=pts.length)return {...x,fg:6,facc:9};return {...x,fg:Math.max(...seg.map(z=>z.g)),facc:Math.max(...seg.map(z=>z.acc))}});
@@ -758,7 +760,7 @@ function showWhen(I,md,p){const box=$('when');
   box.innerHTML=head+(rows?`<table style="margin:4px 0 2px;font-size:13.5px"><thead><tr><th>Whole flight stays</th><th>Take off between</th></tr></thead><tbody>${rows}</tbody></table>`:'')+
     `<div class="tlw"><div class="tl">${fl.map(x=>`<i class="g${x.fg}" title="Take off ${clk(x.t)}: ${G[x.fg]} for the whole flight"></i>`).join('')}</div>`+
     `<span class="tlm" style="left:${pos(cur)}%;top:-17px;color:var(--ink)">You</span>`+(better?`<span class="tlm" style="left:${pos(best.t)}%;top:-17px;color:var(--amb)">Best</span>`:'')+
-    `</div><div class="tlax"><span>7 AM</span><span>Noon</span><span>6 PM</span></div><p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Color = whole-flight grade if you take off at that time (about ${durTxt} with swaps), assuming today's sky, wind and ground hold.${luxNow?' Your lux reading counts only for right now; other times use sun angle and sky.':''}${md==='lidar'?' Shown for a photo flight, so you can see when photos would work instead of lidar.':''}</p>`;
+    `</div><div class="tlax"><span>7 AM</span><span>Noon</span><span>6 PM</span></div><p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Color = whole-flight grade if you take off at that time (about ${durTxt} with swaps), ${FP?`using the ${FP.area} forecast hour by hour (from Pre-flight). Hours the forecast calls marginal count as Fair at best, no-go hours as Do not fly. Your planned window is ${FP.win}.`:"assuming today's sky, wind and ground hold."}${luxNow?' Your lux reading counts only for right now; other times use sun angle and sky.':''}${md==='lidar'?' Shown for a photo flight, so you can see when photos would work instead of lidar.':''}</p>`;
   if($('useBest'))$('useBest').onclick=()=>{$('time').value=best.s;render()};
   if($('useEarly'))$('useEarly').onclick=()=>{$('time').value=bw[0].s;render()}}
 function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
@@ -830,7 +832,7 @@ const RD={flat:10,rolling:40,mountain:150,pit:100,piles:40,corridor:10};
 $('metar').addEventListener('input',()=>{const m=parseMetar($('metar').value,Math.max(30,+$('hAbove').value||200));if(m&&m.ok){
   if(m.sky)$('sky').value=m.sky;if(m.wind!=null){$('wind').value=m.wind;$('gust').value=m.gust!=null?m.gust:m.wind}
   if(m.dir!==undefined)$('wdir').value=m.dir;if(m.temp!=null)$('temp').value=m.temp;$('precip').checked=!!m.precip}});
-['sky','wind','gust','temp','wdir','precip','metar'].forEach(k=>$(k).addEventListener('input',()=>{wxToday=true},true));
+['sky','wind','gust','temp','wdir','precip','metar'].forEach(k=>$(k).addEventListener('input',()=>{wxToday=true;fcPlan=null},true));
 F.forEach(k=>$(k).addEventListener('input',render));
 $('terrain').addEventListener('input',()=>{if($('terrain').value!=='corridor')$('relief').value=RD[$('terrain').value];render()});
 $('tier').addEventListener('input',()=>{$('hAbove').value=$('tier').value==='max'?150:200;render()});
@@ -952,7 +954,9 @@ function render2(){
     $('pPlan').onclick=()=>usePlan(w,nm,md);$('pVer').querySelectorAll('.pw button').forEach(b=>b.onclick=()=>usePlan(others[+b.dataset.i].w,nm,md))}
   $('pTbl').innerHTML='<thead><tr><th>Time</th><th>Call</th><th>Wind</th><th>Gust</th><th>From</th><th>Temp</th><th>Rain</th><th>Sky</th><th>Why</th></tr></thead><tbody>'+d.hrs.map(h=>{const dir=h.w<1?'Calm':cmp(h.d),sky=[skyTxt(h.sky),wxTxt(h.wx)].filter(Boolean).join(', '),why=h.past?'Past':h.why.map(x=>x[1]).join('; ')||'Clear to fly';
     return `<tr class="${h.past?'past':''}${inw.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][h.lv]}">${LV[h.lv]}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
-function usePlan(w,nm,md){const s=new Date(w[0].t),now=Date.now(),wm=Math.max(...w.map(h=>h.wm)),gm=Math.max(...w.map(h=>h.gm)),h0=w[0],pk=w.reduce((a,h)=>h.wm>a.wm?h:a),pop=Math.max(...w.map(h=>h.pop||0)),wx=w.flatMap(h=>h.wx||[]);
+function usePlan(w,nm,md){const s0=new Date(w[0].t),dd=days(md).find(x=>x.k===dkey(s0)),skyOf=h=>(h.wx||[]).some(x=>/smoke/.test(x))?'smoke':(h.wx||[]).some(x=>/haze/.test(x))?'thin':h.sky==null?$('sky').value:h.sky<=25?'clear':h.sky<=60?'partly':'over';
+  fcPlan=dd?{day:dkey(s0),area:nm,win:wspan(w),hrs:dd.hrs.map(h=>({t:h.t,lv:h.lv,wx:{wind:h.wm,gust:h.gm,temp:Math.round(h.T),sky:skyOf(h),precip:(h.pop||0)>=60,wdir:h.w<1?'':cmp(h.d)}}))}:null;
+  const s=s0,now=Date.now(),wm=Math.max(...w.map(h=>h.wm)),gm=Math.max(...w.map(h=>h.gm)),h0=w[0],pk=w.reduce((a,h)=>h.wm>a.wm?h:a),pop=Math.max(...w.map(h=>h.pop||0)),wx=w.flatMap(h=>h.wx||[]);
   $('day').value=dkey(s);$('time').value=w[0].t<=now?nowT():`${pad2(s.getHours())}:00`;
   $('wind').value=wm;$('gust').value=gm;$('temp').value=Math.round(Math.min(...w.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
   $('sky').value=wx.some(x=>/smoke/.test(x))?'smoke':wx.some(x=>/haze/.test(x))?'thin':h0.sky==null?$('sky').value:h0.sky<=25?'clear':h0.sky<=60?'partly':'over';

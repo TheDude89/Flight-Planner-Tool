@@ -55,6 +55,14 @@ await p.click('#pPlan');await p.clock.runFor(200);
 console.log('after Plan: field shown:',await p.$eval('main',e=>!e.hidden),'| day',await p.$eval('#day',e=>e.value),'time',await p.$eval('#time',e=>e.value),'wind',await p.$eval('#wind',e=>e.value),'gust',await p.$eval('#gust',e=>e.value),'temp',await p.$eval('#temp',e=>e.value),'dir',await p.$eval('#wdir',e=>e.value),'sky',await p.$eval('#sky',e=>e.value));
 console.log('mStat:',await p.$eval('#mStat',e=>e.textContent));
 console.log('field verdict before/after:',fieldBefore,'→',await p.$eval('#verdict b',e=>e.textContent));
+// field "when" box after Plan follows the forecast (Sun Dec 20: fog until noon, calm after; window opens at 12 PM)
+await p.evaluate(()=>{const f=JSON.parse(localStorage.getItem('fspFc'));f.hrs.forEach(h=>{const d=new Date(h.t);if(d.getDate()===20){h.w=3;h.g=5;h.wx=d.getHours()<12?['fog']:[]}});localStorage.setItem('fspFc',JSON.stringify(f))});
+await p.reload();await p.clock.runFor(300);const mon=(await p.$$eval('#pOut button',a=>a.map(x=>x.dataset.k))).indexOf('2026-12-20');await p.click(`#pOut button:nth-child(${mon+1})`);
+console.log('Sun 20 with fog until noon:',await p.$eval('#pVer b',e=>e.textContent));
+await p.click('#pPlan');await p.clock.runFor(200);
+console.log('  field time:',await p.$eval('#time',e=>e.value),'| when:',await p.$eval('#when',e=>e.innerText.split('\n').filter(Boolean).slice(0,4).join(' / ')));
+console.log('  when footnote:',await p.$eval('#when p:last-child',e=>e.textContent.slice(0,200)));
+await p.fill('#wind','5');console.log('  after typing wind:',await p.$eval('#when p:last-child',e=>/forecast hour by hour/.test(e.textContent)?'still using forecast':'back to constant weather'));
 // offline: shows last download
 await p.unroute('https://api.weather.gov/**');await p.route('https://api.weather.gov/**',r=>r.abort());
 await p.click('#vPre');await p.selectOption('#pArea','kuna');await p.clock.runFor(800);
