@@ -16,7 +16,7 @@ const S=[
 ];
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:900}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.waitForTimeout(500);
+await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.click('#vField');await p.waitForTimeout(500);
 const set=async(id,v)=>{await p.$eval('#'+id,(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input'))},String(v))};
 for(const [name,inp,md] of S){for(const [k,v] of Object.entries(inp))await set(k,v);
  await p.click({auto:'#mAuto',photo:'#mPho',lidar:'#mLid'}[md]);await p.waitForTimeout(80);

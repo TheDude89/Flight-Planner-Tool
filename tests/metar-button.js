@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('https://api.weather.gov/**',r=>{console.log('requested',r.request().url());r.fulfill({status:200,contentType:'application/geo+json',body:JSON.stringify({properties:{rawMessage:'KMAN 112015Z AUTO 29019G23KT 10SM BKN050 OVC060 06/M07 A3002 RMK AO2',timestamp:new Date(Date.now()-20*60e3).toISOString()}})})});
-await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.waitForTimeout(300);
+await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.click('#vField');await p.waitForTimeout(300);
 await p.click('#getMetar');await p.waitForTimeout(500);
 console.log('stat:',await p.$eval('#mStat',e=>e.textContent));
 console.log('boxes:',await p.$eval('#wind',e=>e.value),await p.$eval('#gust',e=>e.value),await p.$eval('#sky',e=>e.value),await p.$eval('#temp',e=>e.value),'| time',await p.$eval('#time',e=>e.value));
