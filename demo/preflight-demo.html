@@ -258,12 +258,12 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 </style>
 </head><body>
-<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build 2f4720a. Not the live planner; nothing here changes the installed app.</div>
+<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build 2a4c61b. Not the live planner; nothing here changes the installed app.</div>
 
 
 <header class="pad"><div class="in">
   <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
-  <div class="hdr-r"><div class="seg" role="group" aria-label="View"><button id="vField" aria-pressed="true">Field</button><button id="vPre" aria-pressed="false">Pre-flight</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
+  <div class="hdr-r"><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
 </div></header>
 
 <div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
@@ -866,7 +866,7 @@ const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116
 const HR=36e5,PD={area:'nampa',need:'',setup:30,md:'auto'},LV=['Go','Marginal','No-go'];
 let pre={...PD};try{pre={...PD,...JSON.parse(localStorage.getItem('fspPre')||'{}')}}catch(e){}
 let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
-let view='field';try{view=localStorage.getItem('fspView')||'field'}catch(e){}
+let view='pre'; // the app always opens on Pre-flight
 let selDay=null,busy=false;
 $('pArea').value=AREAS[pre.area]?pre.area:'nampa';$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
 const savePre=()=>{pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value,md:$('pMd').value};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
@@ -962,7 +962,7 @@ function usePlan(w,nm,md){const s=new Date(w[0].t),now=Date.now(),wm=Math.max(..
   $('sky').value=wx.some(x=>/smoke/.test(x))?'smoke':wx.some(x=>/haze/.test(x))?'thin':h0.sky==null?$('sky').value:h0.sky<=25?'clear':h0.sky<=60?'partly':'over';
   $('precip').checked=pop>=60;$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
   $('mStat').textContent=`Filled from the ${nm} forecast for ${s.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, ${wspan(w)}: highest wind and gusts in that window, lowest temperature. Get the METAR and Kestrel readings on site.`;
-  view='field';try{localStorage.setItem('fspView',view)}catch(e){}render2();render();window.scrollTo({top:0})}
+  view='field';render2();render();window.scrollTo({top:0})}
 async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
   try{const pt=await jget(`https://api.weather.gov/points/${la},${lo}`),u=pt&&pt.properties&&pt.properties.forecastGridData;if(!u)throw new Error('no grid');
     const g=await jget(u),hrs=parseGrid(g.properties||{});if(!hrs.length)throw new Error('empty');
@@ -970,7 +970,7 @@ async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREA
   catch(e){busy=false;render2();$('pStat').textContent=`Couldn't get the ${nm} forecast${/claude/.test(location.hostname)?' here (the Claude link blocks outside connections; use the installed app)':' (no signal, or the weather service didn\'t answer)'}.${fc?' Showing the last one downloaded.':''}`}
   finally{busy=false;b.disabled=false;b.textContent='Get forecast'}}
 const stale=()=>!fc||fc.area!==$('pArea').value||Date.now()-fc.at>60*6e4;
-const setView=v=>{view=v;try{localStorage.setItem('fspView',v)}catch(e){}render2();if(v==='pre'&&stale())getFc()};
+const setView=v=>{view=v;render2();if(v==='pre'&&stale())getFc()};
 $('vField').onclick=()=>{setView('field');render()};$('vPre').onclick=()=>setView('pre');
 $('pGet').onclick=getFc;$('pArea').addEventListener('input',()=>{savePre();selDay=null;render2();getFc()});
 ['pNeed','pSetup','pMd'].forEach(k=>$(k).addEventListener('input',()=>{savePre();render2()}));
