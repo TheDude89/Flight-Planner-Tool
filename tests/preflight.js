@@ -74,7 +74,13 @@ console.log('snow:',(await p.$$eval('#pOut button',a=>a.map(x=>x.querySelectorAl
 await p.check('input[name=pGround][value=wet]');
 console.log('wet, photos:',await p.$eval('#pVer b',e=>e.textContent),'|',await p.$eval('#pTbl tbody tr:nth-child(3) td.why',e=>e.textContent));
 await p.selectOption('#pMd','lidar');console.log('wet, lidar:',await p.$eval('#pVer b',e=>e.textContent));await p.selectOption('#pMd','auto');
+const wetPre=await p.$eval('#pVer b',e=>e.textContent.split(':')[0]);
 await p.click('#pPlan');console.log('  field chips after Plan: wet',await p.$eval('#wet',e=>e.checked),'snow',await p.$eval('#snow',e=>e.checked));
+{const fv=await p.$eval('#verdict b',e=>e.textContent.split(':')[0]),tl=await p.$eval('#when .tl i[title*="'+await p.$eval('#time',e=>{const[h,m]=e.value.split(':');return ((+h%12)||12)+':'+m})+'"]',e=>e.title.split(': ')[1].replace(' for the whole flight',''));
+ console.log('  same grade everywhere (puddles):',wetPre,'|',fv,'|',tl,'->',wetPre===fv&&fv===tl?'yes':'NO')}
+await p.click('#vPre');await p.check('input[name=pGround][value=frost]');await p.selectOption('#pMd','photo');
+console.log('frost, Thu 10 F:',await p.$eval('#pOut button:nth-child(5) .ds',e=>e.textContent),'| Sat 35 F:',await p.$eval('#pOut button:nth-child(6) .ds',e=>e.textContent));
+await p.click('#pOut button:nth-child(6)');await p.click('#pPlan');console.log('  field frost box after Plan:',await p.$eval('#frost',e=>e.checked));await p.click('#vPre');await p.selectOption('#pMd','auto');
 await p.click('#vPre');await p.check('input[name=pGround][value=snow]');
 await p.clock.runFor(36*36e5);await p.click('#vPre');console.log('next day hint:',await p.$eval('#pGHint',e=>e.textContent));
 await p.check('input[name=pGround][value=dry]');console.log('dry again:',await p.$eval('#pVer b',e=>e.textContent));
