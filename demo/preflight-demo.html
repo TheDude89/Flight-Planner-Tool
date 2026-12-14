@@ -258,7 +258,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 </style>
 </head><body>
-<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build aebb100. Not the live planner; nothing here changes the installed app.</div>
+<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build ea5b15b. Not the live planner; nothing here changes the installed app.</div>
 
 
 <header class="pad"><div class="in">
@@ -408,7 +408,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="ta pta">
       <div class="ttl"><h2 id="pDayT">Hour by hour</h2></div>
       <div class="scroll"><table class="ht" id="pTbl"></table></div>
-      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, visibility under 3 miles, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, or below 15 °F. Only hours inside civil twilight count (Part 107). Ground right now applies to every day shown, as on the field tab: snow on the ground is no-go; water or puddles is Fair at best for photos and no-go for lidar; frost is Fair at best while the forecast is 34 °F or colder. For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. No-go hours count as Do not fly. Wind, cold, light, water and frost are graded by the planner's own model, the same as on the field tab; a rain chance of 30% or more, fog or freezing rain (and, for lidar, low light for the RGB camera) cap an hour at Fair, because the model can't see them. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
+      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, visibility under 3 miles (Part 107 needs 3 where you fly, and fog can be patchy, so check on site), or below 15 °F. Only hours inside civil twilight count (Part 107). Ground right now applies to every day shown, as on the field tab: snow on the ground is no-go; water or puddles is Fair at best for photos and no-go for lidar; frost is Fair at best while the forecast is 34 °F or colder. For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. No-go hours count as Do not fly. Wind, cold, light, water and frost are graded by the planner's own model, the same as on the field tab; a rain chance of 30% or more, fog or freezing rain, low visibility (and, for lidar, low light for the RGB camera) cap an hour at Fair, because the model can't see them. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
     </div>
   </div>
 </section>
@@ -450,7 +450,7 @@ function parseMetar(t,H=200){t=(t||'').toUpperCase().replace(/\s+/g,' ').trim();
   const ceil=lay.filter(l=>['BKN','OVC','VV'].includes(l.c)).map(l=>l.h);m.ceil=ceil.length?Math.min(...ceil):null;
   m.wx=(t.match(/(?:^| )(?:[-+]|VC)?(?:TS|SH|FZ|MI|BC|DR|BL|PR)?(?:RA|SN|DZ|PL|GR|GS|SG|IC|UP|FG|BR|HZ|FU|DU|SA|VA)+(?= |$)/g)||[]).map(x=>x.trim());
   const has=c=>m.wx.some(x=>x.includes(c));
-  m.precip=['RA','SN','DZ','PL','GR','GS','SG','IC','UP','TS'].some(has)||has('FG');
+  m.precip=['RA','SN','DZ','PL','GR','GS','SG','IC','UP','TS'].some(has);m.fog=has('FG');
   if(has('FU'))m.sky='smoke';else if(m.ceil!=null&&(m.ceil<3000||lay.some(l=>l.c==='VV')))m.sky='heavy';
   else if(lay.some(l=>l.c==='OVC'||l.c==='BKN'))m.sky='over';else if(lay.some(l=>l.c==='SCT'))m.sky='partly';
   else if(has('HZ')||has('BR'))m.sky='thin';else if(clr||lay.some(l=>l.c==='FEW'))m.sky='clear';
@@ -562,7 +562,8 @@ function plan(I,md){
   const T=I.terrain;
   if(I.met&&I.met.ok){const m=I.met;
     if(m.age!=null&&m.age>90)add('a',`The METAR is about ${Math.round(m.age/60)} hr old. Paste a fresh one before you fly.`);
-    if(m.vis!=null&&m.vis<3)add('r',`METAR visibility ${m.vis} SM is under the Part 107 minimum of 3 statute miles.`,1,true);
+    if(m.fog)add('a','Fog at the airport. It can be patchy: if it\'s on site too, wait it out (water absorbs the laser and photos lose contrast), and tick \'Rain, snow or fog falling\'.',1);
+    if(m.vis!=null&&m.vis<3)add('a',`Visibility ${m.vis} SM at the airport, under the Part 107 minimum of 3 statute miles. Fog and haze can be patchy: check on site before takeoff, and wait if you can't see 3 miles where you fly.`,1);
     if(m.ceil!=null&&m.ceil<hRef+700)add('a',`Cloud ceiling ${n0(m.ceil)} ft at the airport${m.ceil<hRef+500?', lower than this flight allows':''}. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft. Clouds on site can differ from the airport: check them before takeoff${m.ceil<hRef+500?`, and if they're this low on site, wait for them to lift${m.ceil-500>=100?` or fly no higher than ${n0(Math.floor((m.ceil-500)/10)*10)} ft`:''}`:''}.`,1);
     if(m.wx.length)w.push(['',`METAR weather: ${m.wx.join(' ')}.`])}
   if(I.precip)add('r','Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.',1,true);
@@ -912,7 +913,7 @@ function grade(h,H,md,gr=gnd()){const f=hf(H,33),wm=Math.round(h.w*f),gm=Math.ro
   if(wm>20||gm>25)up(2,`Wind ${wm} gusting ${gm} mph`,'wind');else if(wm>=15||gm>20)up(1,`Wind ${wm} gusting ${gm} mph`,'wind');
   const pop=h.pop||0;if(pop>=60)up(2,`${n0(pop)}% rain or snow`,'rain');else if(pop>=30)up(1,`${n0(pop)}% rain or snow`,'rain');
   const wx=h.wx||[];if(wx.some(x=>/thunder/.test(x)))up(2,'Thunderstorms','thunderstorms');else if(wx.some(x=>/fog|freezing/.test(x)))up(1,wxTxt(wx.filter(x=>/fog|freezing/.test(x))),'fog or freezing rain');
-  if(h.vis!=null&&h.vis<3)up(2,`Visibility ${h.vis.toFixed(1)} mi`,'visibility');
+  if(h.vis!=null&&h.vis<3)up(1,`Visibility ${h.vis.toFixed(1)} mi forecast (Part 107 needs 3 on site)`,'visibility');
   if(h.T<-4)up(2,`${n0(h.T)} °F, below the L3 rating`,'cold');else if(h.T<15)up(1,`${n0(h.T)} °F, cold batteries`,'cold');
   if(gr==='snow')up(2,md==='lidar'?'Snow on the ground: lidar measures the snow, not the dirt':'Snow on the ground: no texture, hides the real surface','snow');
   else if(gr==='wet')md==='lidar'?up(2,'Water or puddles: weak or no lidar returns','wet ground'):up(1,'Water or puddles: reflections match poorly','wet ground');
@@ -927,7 +928,7 @@ function days(md,gr){if(!fc||!fc.hrs)return [];const H=Math.max(30,+$('hAbove').
 const hourWx=(h,gr=gnd())=>({frost:gr==='frost'&&h.T<=34,wind:h.wm,gust:h.gm,temp:Math.round(h.T),sky:(h.wx||[]).some(x=>/smoke/.test(x))?'smoke':(h.wx||[]).some(x=>/haze/.test(x))?'thin':h.sky==null?$('sky').value:h.sky<=25?'clear':h.sky<=60?'partly':'over',precip:(h.pop||0)>=60,wdir:h.w<1?'':cmp(h.d)});
 // lv for the field model: no-go stays no-go; marginal only for what the model can't see (rain chance, fog or freezing rain, and lidar RGB light).
 // Wind, cold, low sun for photos, water and frost are graded by the model itself, so they aren't counted twice.
-const capOf=(h,md)=>h.lv===2?2:h.why.some(x=>x[0]===1&&(['rain','fog or freezing rain'].includes(x[2])||(md==='lidar'&&['low sun','twilight'].includes(x[2]))))?1:0;
+const capOf=(h,md)=>h.lv===2?2:h.why.some(x=>x[0]===1&&(['rain','fog or freezing rain','visibility'].includes(x[2])||(md==='lidar'&&['low sun','twilight'].includes(x[2]))))?1:0;
 const fpOf=(d,md,gr=gnd())=>({hrs:d.hrs.map(h=>({t:h.t,lv:capOf(h,md),wx:hourWx(h,gr)}))});
 function job(md){const I=read(),p=plan(I,md),setup=Math.max(0,+$('pSetup').value||0),dur=flightDur(p),ov=+$('pNeed').value>0?+$('pNeed').value*60:null;
   return {I,dur:ov||dur,setup,ov:!!ov,est:dur,txt:`${p.lid?'LiDAR':'Photos'}, ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'}: about ${tm(dur)} in the air with battery swaps (${tm(p.time)} flying, ${p.sets} battery set${p.sets>1?'s':''}).`}}
