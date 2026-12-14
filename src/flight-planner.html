@@ -316,6 +316,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <div class="wstep"><b>1 · METAR</b><span>Is it worth flying today?</span></div>
       <div class="grp">
         <div class="full mrow"><div><label for="stn">Airport</label><select id="stn"><option value="KMAN">KMAN Nampa</option><option value="KEUL">KEUL Caldwell</option><option value="KBOI">KBOI Boise</option></select></div><button type="button" id="getMetar" class="mbtn">Get latest METAR</button></div>
+        <div class="full hint" id="locHint"></div>
         <div class="full hint" id="mStat" aria-live="polite"></div>
         <div class="full"><label for="metar">METAR (fills in automatically, or paste one)</label><textarea id="metar" rows="2" placeholder="e.g. KMAN 101553Z 31008G15KT 10SM OVC045 M01/M06 A3012" style="width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;resize:vertical"></textarea><div class="hint" id="metarOut">From aviationweather.gov or ForeFlight. Fills in sky, wind, temperature and precipitation below.</div></div>
         <div><label for="wind">Wind at flight height (mph)</label><input type="number" id="wind" min="0" step="1"></div>
@@ -393,7 +394,9 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="card">
       <h2><i>1</i>Where and how long</h2>
       <div class="grp">
-        <div class="full mrow"><div><label for="pArea">Forecast area</label><select id="pArea"><option value="nampa">Nampa</option><option value="caldwell">Caldwell</option><option value="boise">Boise</option><option value="meridian">Meridian</option><option value="eagle">Eagle</option><option value="star">Star</option><option value="middleton">Middleton</option><option value="kuna">Kuna</option><option value="notus">Notus</option><option disabled>Yard weather station (not set up yet)</option></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
+        <div class="full mrow"><div><label for="pArea">Place</label><select id="pArea"></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
+        <div class="full mrow" id="xyRow" hidden><div><label for="xyIn">Coordinates (lat, lon)</label><input id="xyIn" inputmode="decimal" placeholder="43.54, -116.56"></div><button type="button" id="xyAdd" class="mbtn">Add place</button></div>
+        <div class="full hint"><button class="lnk" id="pRemove" type="button">Remove this place</button></div>
         <div class="full hint" id="pStat" aria-live="polite"></div>
         <div><label for="pNeed">Time in the air (hr)</label><input type="number" id="pNeed" min="0.5" step="0.5" placeholder="from job"></div>
         <div><label for="pSetup">Setup time (min)</label><input type="number" id="pSetup" min="0" step="5"></div>
@@ -425,7 +428,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 
 <script>
 {
-const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
+let LAT=43.54,LON=-116.56;const R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
 const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
@@ -454,6 +457,20 @@ const CAMS={
 const P1L=f=>({RG:35.9/f,AL:24/f,gk:{n:0.0044/f*12}}); // full frame 35.9×24 mm, 4.4 µm pixels, 24/35/50 mm lenses
 const MAPPS={fh2:'DJI FlightHub 2',pilot2:'DJI Pilot 2',dd:'DroneDeploy',pix4d:'Pix4Dcapture'};
 const PAPPS={propeller:'Propeller',dd:'DroneDeploy',pix4d:'Pix4D',other:'Other'};
+
+// Company preset: the starter list of places and airports a fresh install gets. NPA's Treasure Valley list here;
+// an app-store build ships this empty and the user adds places with GPS or coordinates.
+const ORG={stations:{KMAN:['KMAN Nampa',43.5813,-116.5232],KEUL:['KEUL Caldwell',43.6419,-116.6360],KBOI:['KBOI Boise',43.5644,-116.2228]},
+ places:{nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]}};
+const kmBetween=(a,b,c,d)=>{const x=(d-b)*R*Math.cos((a+c)/2*R),y=(c-a)*R;return 6371*Math.hypot(x,y)};
+const seedPlaces=()=>Object.fromEntries(Object.entries(ORG.places).map(([k,[n,la,lo]])=>[k,{name:n,lat:la,lon:lo,stns:Object.entries(ORG.stations).sort((a,b)=>kmBetween(la,lo,a[1][1],a[1][2])-kmBetween(la,lo,b[1][1],b[1][2])).map(([id,v])=>[id,v[0]])}]));
+let PLACES=null;try{PLACES=JSON.parse(localStorage.getItem('fspPlaces')||'null')}catch(e){}if(!PLACES||typeof PLACES!=='object')PLACES=seedPlaces();
+const savePlaces=()=>{try{localStorage.setItem('fspPlaces',JSON.stringify(PLACES))}catch(e){}};
+let placeKey=null;
+function setPlace(k){const pl=PLACES[k];placeKey=pl?k:null;if(pl){LAT=pl.lat;LON=pl.lon}
+  const sel=$('stn'),was=sel.value,list=pl&&pl.stns&&pl.stns.length?pl.stns:Object.entries(ORG.stations).map(([id,v])=>[id,v[0]]);
+  sel.innerHTML=list.map(([id,n])=>`<option value="${id}">${n}</option>`).join('');if(list.some(x=>x[0]===was))sel.value=was;
+  if($('locHint'))$('locHint').textContent=pl?`Sun times and airports for ${pl.name}. Change the place on the Pre-flight tab.`:'No place set: add one on the Pre-flight tab for sun times and the nearest airports.'}
 const curKit=()=>kitOf({drone:$('drone').value,pay:$('pay').value,lens:$('lens').value,mapp:$('mapp').value,papp:$('papp').value,res:$('res').value});
 function kitOf(o){const dr=DRONES[o.drone]||DRONES.m400,pay=dr.cam||(dr.pay.includes(o.pay)?o.pay:dr.pay[0]),c0=CAMS[pay],
   cam={...c0,...(c0.lens?P1L(+o.lens||35):{})};if(c0.lens)cam.name=`Zenmuse P1 ${+o.lens||35} mm`;
@@ -934,6 +951,7 @@ $('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabl
   setTimeout(()=>cb.textContent='Clear all and start a new flight',2500)}}
 if(!Object.keys(saved).length)$('kitCard').open=true; // fresh install: ask for equipment first
 $('pKitBtn').onclick=()=>{$('vField').click();$('kitCard').open=true;setTimeout(()=>$('kitCard').scrollIntoView({behavior:'smooth',block:'start'}),50)};
+{let a='';try{a=JSON.parse(localStorage.getItem('fspPre')||'{}').area||''}catch(e){}setPlace(PLACES[a]?a:Object.keys(PLACES)[0])}
 $('drone').addEventListener('change',()=>{$('batt').value=(DRONES[$('drone').value]||DRONES.m400).batt;render()});
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
@@ -942,13 +960,13 @@ render();
 if(/[?&]test\b/.test(location.search))window.__fsp={D,plan,rows,kitOf,DRONES,CAMS,mk:ov=>{const o={...D,...ov};OPT.forEach(k=>{if(o[k]===''||o[k]===undefined)o[k]=null});o.hAbove=Math.max(30,+o.hAbove);o.met=null;o.wxToday=true;o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;return derive(o)}};
 // ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, windows, 7-day outlook ----
 {
-const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]};
 const HR=36e5,PD={area:'nampa',need:'',setup:30,md:'auto',ground:'dry',gAt:''},LV=['Go','Marginal','No-go'];
 let pre={...PD};try{pre={...PD,...JSON.parse(localStorage.getItem('fspPre')||'{}')}}catch(e){}
 let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
 let view='pre'; // the app always opens on Pre-flight
 let selDay=null,busy=false;
-$('pArea').value=AREAS[pre.area]?pre.area:'nampa';$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
+const fillAreas=k=>{$('pArea').innerHTML=Object.entries(PLACES).map(([k,p])=>`<option value="${k}">${p.name.replace(/</g,'')}</option>`).join('')+'<option value="__gps">+ Add my current location</option><option value="__xy">+ Add a place by coordinates</option>';$('pArea').value=PLACES[k]?k:Object.keys(PLACES)[0]||'__gps';$('pRemove').hidden=!PLACES[$('pArea').value]};
+fillAreas(pre.area);$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
 const gnd=()=>(document.querySelector('input[name=pGround]:checked')||{}).value||'dry';
 document.querySelectorAll('input[name=pGround]').forEach(r=>r.checked=r.value===(['dry','frost','wet','snow'].includes(pre.ground)?pre.ground:'dry'));
 const savePre=()=>{const g=gnd();pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value,md:$('pMd').value,ground:g,gAt:g===pre.ground&&pre.gAt?pre.gAt:today()};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
@@ -1025,9 +1043,9 @@ function render2(){
   const j=job(md);$('pJob').textContent=j.ov?`Using your ${$('pNeed').value} hr in the air. From the field tab the flight is about ${tm(j.est)}.`:`From the field tab: ${j.txt} Setup time sets when to be on site. Enter hours to override.`;
   {const g=gnd(),old=pre.gAt&&pre.gAt<today()&&g!=='dry',ds=pre.gAt?new Date(pre.gAt+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):'';
    $('pGHint').textContent=(g==='frost'?'Marginal while the forecast is 34 °F or colder; it burns off as it warms. ':g==='snow'?'Every day is no-go until the ground clears. ':g==='wet'?(md==='lidar'?'No-go for lidar, marginal for photos, until it dries. ':'Marginal for photos (no-go for lidar) until it dries. '):'Snow and standing water change the surface: pick what the site looks like today. ')+(old?`You set this on ${ds}. Still true? Change it when the ground changes.`:'');$('pGHint').style.color=old?'var(--amb)':''}
-  const nm=AREAS[$('pArea').value][0];
+  const nm=(PLACES[$('pArea').value]||{name:'this place'}).name;
   if(!busy){const st=$('pStat');if(!fc)st.textContent='Tap Get forecast for the hour-by-hour outlook.';else{const age=(Date.now()-fc.at)/6e4;
-    st.textContent=`${AREAS[fc.area]?AREAS[fc.area][0]:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
+    st.textContent=`${PLACES[fc.area]?PLACES[fc.area].name:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
   const D=days(md);
   if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML='<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
   const gr=gnd(),Dd=gr==='dry'?null:days(md,'dry');
@@ -1059,12 +1077,34 @@ function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)
   $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('frost').checked=fh.some(h=>hourWx(h).frost);$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
   $('mStat').textContent=`Filled from the ${nm} forecast for ${b.t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, takeoff ${sclk(b.t)}: highest wind and gusts during the flight, lowest temperature. Get the METAR and Kestrel readings on site.`;
   view='field';render2();render();window.scrollTo({top:0})}
-async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
+async function getFc(){if(busy||!PLACES[$('pArea').value])return;const key=$('pArea').value,{name:nm,lat:la,lon:lo}=PLACES[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
   try{const pt=await jget(`https://api.weather.gov/points/${la},${lo}`),u=pt&&pt.properties&&pt.properties.forecastGridData;if(!u)throw new Error('no grid');
     const g=await jget(u),hrs=parseGrid(g.properties||{});if(!hrs.length)throw new Error('empty');
     fc={area:key,at:Date.now(),hrs};try{localStorage.setItem('fspFc',JSON.stringify(fc))}catch(e){}busy=false;render2()}
   catch(e){busy=false;render2();$('pStat').textContent=`Couldn't get the ${nm} forecast${/claude/.test(location.hostname)?' here (the Claude link blocks outside connections; use the installed app)':' (no signal, or the weather service didn\'t answer)'}.${fc?' Showing the last one downloaded.':''}`}
   finally{busy=false;b.disabled=false;b.textContent='Get forecast'}}
+
+// add a place: phone GPS or typed coordinates; the weather service names it and lists the nearest airports
+async function addPlace(la,lo){const st=$('pStat');st.textContent='Looking up that place…';
+  if(!(la>=17&&la<=72&&lo>=-180&&lo<=-64)){st.textContent='That looks outside the US. The forecast and airport reports come from the National Weather Service, which covers the US only.';return false}
+  let name=`${la.toFixed(3)}, ${lo.toFixed(3)}`,stns=[];
+  try{const pt=await jget(`https://api.weather.gov/points/${la.toFixed(4)},${lo.toFixed(4)}`),pp=pt&&pt.properties||{},rl=pp.relativeLocation&&pp.relativeLocation.properties;
+    if(rl&&rl.city)name=`${rl.city}, ${rl.state}`;
+    if(pp.observationStations){const sj=await jget(pp.observationStations);stns=((sj&&sj.features)||[]).map(f=>f.properties||{}).filter(x=>/^[KP][A-Z0-9]{3}$/.test(x.stationIdentifier||'')).slice(0,3).map(x=>[x.stationIdentifier,`${x.stationIdentifier} ${String(x.name||'').replace(/\s*(Municipal |Regional |International )?Airport.*$/i,'').slice(0,28)}`])}
+    st.textContent=`Added ${name}${stns.length?`; nearest airports ${stns.map(x=>x[0]).join(', ')}`:''}.`}
+  catch(e){st.textContent=`Added ${name}. Couldn't reach the weather service to name it or find airports; they'll fill in when you're back online.`}
+  const k='p'+Date.now();PLACES[k]={name,lat:la,lon:lo,stns};savePlaces();fillAreas(k);setPlace(k);savePre();selDay=null;render2();render();getFc();return true}
+let lastArea=$('pArea').value;
+$('pArea').addEventListener('input',e=>{const v=$('pArea').value;$('xyRow').hidden=v!=='__xy';
+  if(v==='__xy'){$('pRemove').hidden=true;$('xyIn').focus();e.stopImmediatePropagation();return}
+  if(v==='__gps'){e.stopImmediatePropagation();$('pArea').value=lastArea;$('pStat').textContent='Getting your location…';
+    if(!navigator.geolocation){$('pStat').textContent='This device can\'t share its location. Add the place by coordinates instead.';return}
+    navigator.geolocation.getCurrentPosition(g=>addPlace(g.coords.latitude,g.coords.longitude),()=>{$('pStat').textContent='Location not shared. Allow location for this app, or add the place by coordinates.'},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});return}
+  lastArea=v;$('pRemove').hidden=false;setPlace(v);render()});
+$('xyAdd').onclick=async()=>{const m=$('xyIn').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m){$('pStat').textContent='Enter latitude and longitude like 43.54, -116.56 (copy them from Google Maps).';return}
+  if(await addPlace(+m[1],+m[2])){$('xyRow').hidden=true;$('xyIn').value=''}};
+$('pRemove').onclick=()=>{const k=$('pArea').value;if(!PLACES[k])return;const n=PLACES[k].name;delete PLACES[k];savePlaces();const nk=Object.keys(PLACES)[0];fillAreas(nk);lastArea=$('pArea').value;if(nk){setPlace(nk)}else setPlace(null);
+  $('pStat').textContent=`Removed ${n}.`;savePre();selDay=null;render2();render();if(nk)getFc()};
 const stale=()=>!fc||fc.area!==$('pArea').value||Date.now()-fc.at>60*6e4;
 const setView=v=>{view=v;render2();if(v==='pre'&&stale())getFc()};
 $('vField').onclick=()=>{setView('field');render()};$('vPre').onclick=()=>setView('pre');
