@@ -258,7 +258,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 </style>
 </head><body>
-<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build ea5b15b. Not the live planner; nothing here changes the installed app.</div>
+<div style="background:#b25e00;color:#fff;font:600 14px Inter,system-ui,sans-serif;text-align:center;padding:8px 12px">DEMO of the Pre-flight tab, branch build a950753. Not the live planner; nothing here changes the installed app.</div>
 
 
 <header class="pad"><div class="in">
@@ -295,8 +295,8 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div class="full" id="tsWrap"><label for="tsto">Highest ground vs takeoff (ft)</label><input type="number" id="tsto" step="5"><div class="hint">Above (+) or below (−) your takeoff spot. A best guess is fine; round up when unsure.</div></div>
         <details class="full sub"><summary>Route and terrain options</summary><div class="grp">
           <div class="aOnly full"><label for="cang">Your FlightHub 2 course angle (°), optional</label><input type="number" id="cang" min="0" max="359" step="1" placeholder="e.g. 0"><div class="hint">Overrides "Long side runs".</div><label class="chk"><input type="checkbox" id="keepAng"> Keep my course angle, even in a crosswind</label></div>
-          <div class="full"><label class="chk"><input type="checkbox" id="surfImp"> Propeller surface imported in FlightHub 2</label><div class="hint">Leave off: we don't import surfaces yet.</div></div>
-          <div class="full"><label for="tfm">Terrain follow</label><select id="tfm"><option value="auto">Auto: only when the ground needs it</option><option value="off">Off: ALT from takeoff</option><option value="on">On: AGL with FlightHub 2's built-in elevation</option></select><div class="hint">AGL follows FlightHub 2's built-in elevation, which misses piles and new digging.</div></div>
+          <div class="full"><label class="chk"><input type="checkbox" id="surfImp"> <span id="surfLbl">Propeller surface imported in FlightHub 2</span></label><div class="hint">Leave off: we don't import surfaces yet.</div></div>
+          <div class="full"><label for="tfm">Terrain follow</label><select id="tfm"><option value="auto">Auto: only when the ground needs it</option><option value="off">Off: ALT from takeoff</option><option value="on" id="tfOnOpt">On: AGL with FlightHub 2's built-in elevation</option></select><div class="hint">AGL follows FlightHub 2's built-in elevation, which misses piles and new digging.</div></div>
         </div></details>
       </div>
     </div>
@@ -351,6 +351,17 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="keep"> Keep 1/1000 at f/4, even if a change is recommended</label>
     </div>
 
+    <details class="card adv" id="kitCard"><summary>Equipment and software: <span id="kitSum"></span></summary>
+      <div class="grp">
+        <div class="full"><label for="drone">Drone</label><select id="drone"><option value="m400">DJI Matrice 400</option><option value="m350">DJI Matrice 350 RTK</option><option value="m4e">DJI Matrice 4E</option><option value="m3e">DJI Mavic 3 Enterprise</option><option value="p4rtk">DJI Phantom 4 RTK</option></select></div>
+        <div id="payBox"><label for="pay">Payload</label><select id="pay"><option value="l3">Zenmuse L3 (lidar + photo)</option><option value="l2">Zenmuse L2 (lidar + photo)</option><option value="p1">Zenmuse P1 (photo)</option></select></div>
+        <div id="lensBox"><label for="lens">P1 lens</label><select id="lens"><option value="24">24 mm</option><option value="35">35 mm</option><option value="50">50 mm</option></select></div>
+        <div><label for="mapp">Mission app</label><select id="mapp"><option value="fh2">DJI FlightHub 2</option><option value="pilot2">DJI Pilot 2</option><option value="dd">DroneDeploy</option><option value="pix4d">Pix4Dcapture</option></select></div>
+        <div><label for="papp">Processing</label><select id="papp"><option value="propeller">Propeller</option><option value="dd">DroneDeploy</option><option value="pix4d">Pix4D</option><option value="other">Other</option></select></div>
+        <div><label for="shot">Fastest photo interval (s)</label><input type="number" id="shot" min="0.3" step="0.1"></div>
+        <div class="full hint" id="kitNote"></div>
+      </div>
+    </details>
     <details class="card adv"><summary>Advanced settings</summary>
       <div class="grp">
         <div class="full"><label for="tier">Accuracy tier</label><select id="tier"><option value="prod">Production: 200 ft</option><option value="max">Maximum: 150 ft, tighter limits</option></select></div>
@@ -359,6 +370,8 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div><label for="mgn">Margin (ft)</label><input type="number" id="mgn" min="0" step="5"></div>
         <div class="full"><label class="chk"><input type="checkbox" id="mgAuto"> Widen the margin when a flight is under the minimum time</label><div class="hint">Tried before adding overlap, up to 100 ft. Untick if roads or people are at the edges.</div></div>
         <div><label for="res">Photo size</label><select id="res"><option value="6k">6K (25 MP)</option><option value="12k">12K (100 MP)</option></select></div>
+        <div><label for="ovP">Starting photo overlap</label><select id="ovP"><option value="70">70/70</option><option value="75">75/75</option><option value="80">80/80</option></select></div>
+        <div><label for="ovL">Lidar side overlap</label><select id="ovL"><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option></select></div>
         <div><label for="isoCap">ISO limit</label><select id="isoCap"><option>400</option><option>800</option><option>1600</option></select></div>
         <div><label for="batt">Battery min at 70 °F</label><input type="number" id="batt" min="10" step="1"></div>
         <div><label for="target">Min lidar density (pts/ft²)</label><input type="number" id="target" min="1" step="1"></div>
@@ -390,6 +403,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div><label for="pSetup">Setup time (min)</label><input type="number" id="pSetup" min="0" step="5"></div>
         <div class="full"><label for="pMd">Method</label><select id="pMd"><option value="auto">Same as field tab</option><option value="photo">Photogrammetry</option><option value="lidar">LiDAR</option></select><div class="hint">Photos: low sun is marginal, sun down is no-go. LiDAR: both are marginal, since the RGB camera still has to capture usable color.</div></div>
         <div class="full hint" id="pJob"></div>
+        <div class="full hint">Equipment: <b id="pKit"></b> <button class="lnk" id="pKitBtn" type="button">Change</button></div>
       </div>
     </div>
     <div class="card">
@@ -408,7 +422,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="ta pta">
       <div class="ttl"><h2 id="pDayT">Hour by hour</h2></div>
       <div class="scroll"><table class="ht" id="pTbl"></table></div>
-      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over 20 mph steady or over 25 mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, or below -4 °F (the L3 rating). It's <b>marginal</b> at 15 mph steady or 20 mph gusts, a 30% chance of rain, fog or freezing rain, visibility under 3 miles (Part 107 needs 3 where you fly, and fog can be patchy, so check on site), or below 15 °F. Only hours inside civil twilight count (Part 107). Ground right now applies to every day shown, as on the field tab: snow on the ground is no-go; water or puddles is Fair at best for photos and no-go for lidar; frost is Fair at best while the forecast is 34 °F or colder. For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. No-go hours count as Do not fly. Wind, cold, light, water and frost are graded by the planner's own model, the same as on the field tab; a rain chance of 30% or more, fog or freezing rain, low visibility (and, for lidar, low light for the RGB camera) cap an hour at Fair, because the model can't see them. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
+      <details class="foot2"><summary>How the pre-flight check grades an hour</summary><p>Forecasts come from the National Weather Service for the town you pick, hour by hour for about 7 days. Wind and gusts are forecast at 33 ft and scaled to your flight height the same way as the METAR (about ×1.29 at 200 ft); when no gust is forecast it's taken as 1.3× the wind. An hour is <b>no-go</b> at over <span data-k="stop">20</span> mph steady or over <span data-k="gstop">25</span> mph gusts at flight height, a 60% or higher chance of rain or snow, thunderstorms, or outside <span data-k="temps">-4 °F (the L3 rating)</span>. It's <b>marginal</b> at <span data-k="marg">15</span> mph steady or <span data-k="gmarg">20</span> mph gusts, a 30% chance of rain, fog or freezing rain, visibility under 3 miles (Part 107 needs 3 where you fly, and fog can be patchy, so check on site), or below 15 °F. Only hours inside civil twilight count (Part 107). Ground right now applies to every day shown, as on the field tab: snow on the ground is no-go; water or puddles is Fair at best for photos and no-go for lidar; frost is Fair at best while the forecast is 34 °F or colder. For photogrammetry the sun has to be up: under 10° is marginal (weak light), below the horizon is no-go. LiDAR measures fine in low light, but the L3's RGB camera still colors the points and Propeller needs RGB, so for lidar low sun and civil twilight are marginal rather than no-go (pending Propeller's answer on how much light RGB needs). Twilight flights need anti-collision lights on. "Through the day" lists when conditions change, and The takeoff times come from the same calculation as the field tab's "when to fly" box, run with each hour's forecast: every 15 minutes it works out the light, camera, speed, wind and battery for the whole flight with battery swaps, and grades it from takeoff to landing. No-go hours count as Do not fly. Wind, cold, light, water and frost are graded by the planner's own model, the same as on the field tab; a rain chance of 30% or more, fog or freezing rain, low visibility (and, for lidar, low light for the RGB camera) cap an hour at Fair, because the model can't see them. The range is every takeoff time that keeps the best grade, and the planned takeoff is when that window opens. "Other times" lists other flyable stretches. Setup time sets when to be on site. A forecast is a plan, not a reading: the field tab's Kestrel and drone readings still make the final call.</p></details>
     </div>
   </div>
 </section>
@@ -419,9 +433,42 @@ const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
 const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
-const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
-const F=Object.keys(D),TXT=['stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
+const D={drone:'m400',pay:'l3',lens:'35',mapp:'fh2',papp:'propeller',shot:'',ovP:'75',ovL:'50',tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
+const F=Object.keys(D),TXT=['ovP','ovL','drone','pay','lens','mapp','papp','stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['shot','dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
 const $=id=>document.getElementById(id);
+// Equipment profiles. Numbers are from the makers' published spec pages (Dec 2026) unless marked "est." (planning
+// estimates the user can change). Photo geometry per camera: RG = swath across track ÷ height, AL = footprint along
+// track ÷ height, gk = inches per pixel per ft of height at each photo size, shot = fastest photo interval (s).
+const DRONES={
+ m400:{name:'Matrice 400',short:'M400',wind:26.8,minF:-4,maxF:122,batt:38,bName:'TB100',charge:[41,113],pay:['l3','l2','p1']},
+ m350:{name:'Matrice 350 RTK',short:'M350',wind:26.8,minF:-4,maxF:122,batt:35,bName:'TB65',pay:['l2','p1']},
+ m4e:{name:'Matrice 4E',short:'M4E',wind:26.8,minF:14,maxF:104,batt:35,cam:'m4e'},
+ m3e:{name:'Mavic 3 Enterprise',short:'M3E',wind:26.8,minF:14,maxF:104,batt:32,cam:'m3e'},
+ p4rtk:{name:'Phantom 4 RTK',short:'P4 RTK',wind:22.4,windEst:true,minF:32,maxF:104,batt:20,cam:'p4rtk'}};
+const FT43={RG:17.3/12.29,AL:13/12.29,gk:{n:17.3/5280/12.29*12}}; // 4/3 CMOS 20 MP, 24 mm equivalent (12.29 mm)
+const CAMS={
+ l3:{name:'Zenmuse L3',short:'L3',RG:2.70,AL:0.9,gk:{'6k':0.0024,'12k':0.0012},res:[['6k','6K (25 MP)'],['12k','12K (100 MP)']],shot:1,minF:-4,maxF:122,
+   lid:{K:2*Math.tan(40*Math.PI/180),prr:hf=>hf*0.3048<=300?350:100,acc:r=>0.10*r/394,dji:r=>(1.7+0.011*r*0.3048)/30.48,maxFt:300,maxWhy:"the L3's 300 ft limit (Propeller)",scan:'Linear',ret:v=>v==='bare'?'Quad (4)':v==='light'?'Octa (8)':'Hexadeca (16)'}},
+ l2:{name:'Zenmuse L2',short:'L2',...FT43,shot:0.7,minF:-4,maxF:122,
+   lid:{K:2*Math.tan(35*Math.PI/180),prr:()=>240,acc:r=>0.04*r/150,maxFt:400,maxWhy:'400 ft (Part 107)',scan:'Repetitive',ret:v=>v==='bare'?'Triple (3)':'Penta (5)'}},
+ p1:{name:'Zenmuse P1',short:'P1',lens:true,shot:0.7,minF:-4,maxF:122},
+ m4e:{name:'Matrice 4E wide camera',...FT43,shot:0.5},
+ m3e:{name:'Mavic 3E camera',...FT43,shot:0.7},
+ p4rtk:{name:'Phantom 4 RTK camera',RG:13.2/8.8,AL:8.8/8.8,gk:{n:13.2/5472/8.8*12},shot:2,shotEst:true}};
+const P1L=f=>({RG:35.9/f,AL:24/f,gk:{n:0.0044/f*12}}); // full frame 35.9×24 mm, 4.4 µm pixels, 24/35/50 mm lenses
+const MAPPS={fh2:'DJI FlightHub 2',pilot2:'DJI Pilot 2',dd:'DroneDeploy',pix4d:'Pix4Dcapture'};
+const PAPPS={propeller:'Propeller',dd:'DroneDeploy',pix4d:'Pix4D',other:'Other'};
+const curKit=()=>kitOf({drone:$('drone').value,pay:$('pay').value,lens:$('lens').value,mapp:$('mapp').value,papp:$('papp').value,res:$('res').value});
+function kitOf(o){const dr=DRONES[o.drone]||DRONES.m400,pay=dr.cam||(dr.pay.includes(o.pay)?o.pay:dr.pay[0]),c0=CAMS[pay],
+  cam={...c0,...(c0.lens?P1L(+o.lens||35):{})};if(c0.lens)cam.name=`Zenmuse P1 ${+o.lens||35} mm`;
+  const resK=cam.gk[o.res]!=null?o.res:Object.keys(cam.gk)[0],w=dr.wind,
+  W={stop:Math.min(20,Math.round(w*0.75)),gstop:Math.min(25,Math.round(w*0.93)),marg:Math.min(15,Math.round(w*0.56)),gmarg:Math.min(20,Math.round(w*0.75))};
+  if(cam.lid&&pay==='l3'&&(o.papp||'propeller')!=='propeller')cam.lid={...cam.lid,maxWhy:"the planner's 300 ft lidar height limit"};
+  return {dr,pay,cam,lid:cam.lid||null,resK,gk:cam.gk[resK],gkN:Math.max(...Object.values(cam.gk)),W,
+    minF:Math.max(dr.minF,cam.minF??-99),maxF:Math.min(dr.maxF,cam.maxF??999),coldBy:cam.minF!=null&&cam.minF>=dr.minF?cam.short:dr.short,hotBy:cam.maxF!=null&&cam.maxF<=dr.maxF?cam.short:dr.short,
+    name:dr.cam?dr.name:`${dr.short} + ${cam.name}`,mapp:MAPPS[o.mapp]?o.mapp:'fh2',papp:PAPPS[o.papp]?o.papp:'propeller',
+    std:o.drone==='m400'&&pay==='l3'&&(o.mapp||'fh2')==='fh2'&&(o.papp||'propeller')==='propeller'}}
+
 let mode='auto';
 function setVals(o){F.forEach(k=>{const e=$(k);if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]})}
 let saved={};try{saved=JSON.parse(localStorage.getItem('fsp4')||'{}')||{}}catch(e){}
@@ -455,7 +502,7 @@ function parseMetar(t,H=200){t=(t||'').toUpperCase().replace(/\s+/g,' ').trim();
   else if(lay.some(l=>l.c==='OVC'||l.c==='BKN'))m.sky='over';else if(lay.some(l=>l.c==='SCT'))m.sky='partly';
   else if(has('HZ')||has('BR'))m.sky='thin';else if(clr||lay.some(l=>l.c==='FEW'))m.sky='clear';
   if(m.sky||m.wx.length)m.ok=true;return m}
-function derive(o){o.surf=!!o.surfImp;o.tfNeed=o.terrain==='mountain'||((o.terrain==='rolling'||o.corr)&&o.relief>0.5*o.hAbove);o.tf=o.tfm==='on'||(o.tfm==='auto'&&o.tfNeed);o.lidTf=o.tfm==='auto'&&!o.tf&&!o.corr&&o.hAbove+o.relief>300;
+function derive(o){o.surf=!!o.surfImp;o.tfNeed=o.terrain==='mountain'||((o.terrain==='rolling'||o.corr)&&o.relief>0.5*o.hAbove);o.tf=o.tfm==='on'||(o.tfm==='auto'&&o.tfNeed);o.kit=kitOf(o);o.lidTf=o.tfm==='auto'&&!o.tf&&!o.corr&&o.hAbove+o.relief>(o.kit.lid?o.kit.lid.maxFt:300);
   o.depth=o.tf?0:o.relief;o.extra=['mountain','piles'].includes(o.terrain)?10:0;return o}
 const gsd=h=>h*0.0012,n0=n=>Math.round(n).toLocaleString(),half=x=>Math.floor(x*2)/2;
 const tm=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' hr '+Math.round(m%60)+' min';
@@ -473,8 +520,9 @@ const SKY={clear:0,thin:1,partly:0.5,over:2,heavy:3,smoke:1.5};
 const DIRS={N:'north–south',S:'north–south',NE:'northeast–southwest',SW:'northeast–southwest',E:'east–west',W:'east–west',SE:'southeast–northwest',NW:'southeast–northwest'};
 
 function plan(I,md){
+  if(md==='lidar'&&!I.kit.lid)md='photo'; // photo-only kit
   if(md==='lidar'&&I.lidTf)I={...I,tf:true,depth:0};
-  const px=h=>gsd(h)*(I.res==='12k'?1:2),shotS=1;
+  const KT=I.kit,cam=KT.cam,LD=KT.lid,W=KT.W,px=h=>h*KT.gk,shotS=I.shot>0?I.shot:cam.shot;
   const lid=md==='lidar',steps=[],max=I.tier==='max';
   const [y,mo,dd]=(I.day||today()).split('-').map(Number),[hh,mi]=(I.time||'11:00').split(':').map(Number);
   const when=new Date(y,mo-1,dd,hh,mi),el=sunEl(when),sd=sunDay(I.day||today());
@@ -501,10 +549,10 @@ function plan(I,md){
   if(dsrc)steps.push(`Wind at flight height: ${n0(wm)} mph from the ${wS}; gusts ${n0(gm)} mph from the ${gS}. Drone readings beat the Kestrel, and both beat the METAR.`);
   else if(ksrc)steps.push(`Wind from your Kestrel, scaled ×${kf.toFixed(2)} from head height to ${n0(I.hAbove)} ft: about ${n0(wm)} mph gusting ${n0(gm)} mph.`);
   // geometry
-  const hRef=I.hAbove,hFloor=hRef+I.depth,sw=lid?K:RG,kHz=hFloor*0.3048<=300?350:100,PRR=kHz*1000;
-  const levels=(lid?(max?[[60,80],[70,80]]:[[50,80],[60,80],[70,80]]):(max?[[80,80],[85,85]]:[[75,75],[80,80],[85,85]])).map(l=>lid?[Math.min(80,l[0]+I.extra),l[1]]:[Math.max(70,Math.min(85,l[0]+I.extra/2)),Math.max(70,Math.min(85,l[1]+I.extra/2))]).filter((l,i,a)=>i===0||l[0]!==a[i-1][0]);
+  const hRef=I.hAbove,hFloor=hRef+I.depth,sw=lid?LD.K:cam.RG,kHz=lid?LD.prr(hFloor):0,PRR=kHz*1000;
+  const oP=Math.min(85,+I.ovP||75)+(max?5:0),oL=Math.min(70,+I.ovL||50)+(max?10:0),levels=(lid?[oL,oL+10,oL+20].filter(v=>v<=Math.max(70,oL)).map(v=>[Math.min(80,v),80]):[oP,oP+5,oP+10].filter(v=>v<=Math.max(85,oP)).map(v=>[Math.min(85,v),Math.min(85,v)])).map(l=>lid?[Math.min(80,l[0]+I.extra),l[1]]:[Math.max(70,Math.min(85,l[0]+I.extra/2)),Math.max(70,Math.min(85,l[1]+I.extra/2))]).filter((l,i,a)=>i===0||l[0]!==a[i-1][0]);
   const vmin=lid?10:6,blurLim=lid?(max?1:1.5):(max?0.75:1);
-  const route=(side,fwd,e=0,mg=I.mgn)=>{const sp=sw*hRef*(1-side/100),al=0.9*hRef*(1-fwd/100);
+  const route=(side,fwd,e=0,mg=I.mgn)=>{const sp=sw*hRef*(1-side/100),al=cam.AL*hRef*(1-fwd/100);
     if(I.corr){const n=Math.max(lid?2:3,Math.ceil(Math.max(0,I.cwid+120-sw*hRef)/sp)+1)+e;return {sp,al,n,len:n*(I.clen+120)+(n-1)*sp,turns:n-1}}
     if(I.route>0){const S0=Math.sqrt(Math.max(1,I.acres)*43560),sp0=sw*hRef*(1-levels[0][0]/100),len=I.route*sp0/sp*((S0+2*(mg-I.mgn))/S0)**2;return {sp,al,len,turns:Math.round(len/Math.sqrt(Math.max(1,I.acres)*43560))}}
     const S=Math.sqrt(Math.max(1,I.acres)*43560)+2*mg,n=Math.ceil(S/sp)+1;return {sp,al,len:n*S+(n-1)*sp,turns:n-1}};
@@ -512,11 +560,11 @@ function plan(I,md){
   const gEst=gS===bS&&!(I.gust>I.wind),gw=gEst?Math.max(gm,wm*1.3):gm;
   const build=([side,fwd,cross,e,mg=I.mgn])=>{const r=route(side,fwd,e,mg);if(cross){r.len*=2;r.turns=r.turns*2+2}
     const caps=[[`photo blur of ${blurLim} px at 1/${sh}`,blurLim*px(hRef)*sh/12*M]];
-    if(lid){caps.push(['lidar density',PRR/(2.5*I.target*r.sp)*M]);if(I.prop)caps.push(["Propeller's L3 guidance",hRef<=200?20:10])}
-    else caps.push([`FlightHub 2's limit of 1 photo per second (distance shooting, 1 photo every ${n0(r.al)} ft at ${fwd}% forward overlap)`,r.al/shotS*M]);
-    if(gw>20)caps.push(['gusts over 20 mph',lid?12:9]);else if(gw>15)caps.push(['gusts of 15 to 20 mph',lid?15:11]);
+    if(lid){caps.push(['lidar density',PRR/(2.5*I.target*r.sp)*M]);if(I.prop&&KT.pay==='l3'&&KT.papp==='propeller')caps.push(["Propeller's L3 guidance",hRef<=200?20:10])}
+    else caps.push([KT.std&&shotS===1?`FlightHub 2's limit of 1 photo per second (distance shooting, 1 photo every ${n0(r.al)} ft at ${fwd}% forward overlap)`:`the fastest photo interval of ${shotS} s (1 photo every ${n0(r.al)} ft at ${fwd}% forward overlap)`,r.al/shotS*M]);
+    if(gw>W.gmarg)caps.push([`gusts over ${W.gmarg} mph`,lid?12:9]);else if(gw>W.marg)caps.push([`gusts of ${W.marg} to ${W.gmarg} mph`,lid?15:11]);
     if(I.terrain==='mountain'&&I.tf)caps.push(['steep terrain follow',lid?15:11]);
-    if(lid&&I.veg!=='bare')caps.push([I.veg==='heavy'?'heavy brush (Propeller: ~15 mph)':'light brush',I.veg==='heavy'?15:18]);
+    if(lid&&I.veg!=='bare')caps.push([I.veg==='heavy'?(I.kit.papp==='propeller'?'heavy brush (Propeller: ~15 mph)':'heavy brush (~15 mph)'):'light brush',I.veg==='heavy'?15:18]);
     caps.push(['the mapping speed ceiling',34]);
     const c=caps.reduce((x,z)=>z[1]<x[1]?z:x),vmax=Math.max(3,half(c[1])),t=v=>(r.len/(v*1.4667)+r.turns*8+(lid?(r.turns+1)*15:0))/60;
     return {side,fwd,cross,mg,r,cap:c,vmax,t,lab:I.corr?`${r.n} lines`:`${side}% side overlap${cross?' with a cross-hatch':''}${mg>I.mgn?` and a ${mg} ft margin`:''}`}};
@@ -554,9 +602,9 @@ function plan(I,md){
        else{wind=true;if(ca!=null){const t=tgtAng(wa),r2=rot(t),t2=(t+180)%360;ct=`Set course angle to ${t}° (or ${t2}°), lines ${AX[wa]} into and with the wind: rotate ${Math.abs(r2)}° ${r2>=0?'clockwise':'counterclockwise'} from your ${ca}°`}else ct=`Course angle ${dg(wa)}: lines run ${AX[wa]} (into and with the wind)`;cy=`Wind about ${n0(wm)} mph${gm>wm?` gusting ${n0(gm)}`:''} at flight height would hit the long-side lines from the side, making the drone crab and skewing photo footprints. Lines into and with the wind stay straight${extra?`, for about ${extra} more turns (about ${Math.max(1,Math.round(mins))} min)`:''}.`}}}
    p.course=ct;p.cwhy=cy;p.cwind=wind;p.ckeep=keepX;steps.push('Route angle: '+cy)}
   p.usable=usable;p.sets=Math.max(1,Math.ceil(p.time/per));p.leg=p.time/p.sets;
-  if(p.sets>1)steps.push(`Battery legs: ${p.sets} legs of about ${tm(p.leg)} each. Swap at about ${tm(p.leg)} even if the battery has more left, so no leg falls under ${I.minT} min (Propeller's PPK minimum is per leg).`);
+  if(p.sets>1)steps.push(`Battery legs: ${p.sets} legs of about ${tm(p.leg)} each. Swap at about ${tm(p.leg)} even if the battery has more left, so no leg falls under ${I.minT} min (${I.kit.papp==='propeller'?"Propeller's PPK minimum":'the minimum'} is per leg).`);
   p.dens=lid?PRR/(v*1.4667*p.r.sp):0;p.blur=v*1.4667*12/sh/px(hRef);p.ov=h=>Math.max(0,1-p.r.sp/(sw*h));
-  p.returns=I.veg==='bare'?'Quad (4)':I.veg==='light'?'Octa (8)':'Hexadeca (16)';p.scan='Linear';
+  p.returns=lid?LD.ret(I.veg):'';p.scan=lid?LD.scan:'';
   // conditions
   const w=[];let pen=1,stop=false,red=0,amb=0;const add=(cl,m,pf=1,st=false)=>{w.push([cl,m]);pen*=pf;if(st)stop=true;if(cl==='r')red++;if(cl==='a')amb++};
   const T=I.terrain;
@@ -566,43 +614,44 @@ function plan(I,md){
     if(m.vis!=null&&m.vis<3)add('a',`Visibility ${m.vis} SM at the airport, under the Part 107 minimum of 3 statute miles. Fog and haze can be patchy: check on site before takeoff, and wait if you can't see 3 miles where you fly.`,1);
     if(m.ceil!=null&&m.ceil<hRef+700)add('a',`Cloud ceiling ${n0(m.ceil)} ft at the airport${m.ceil<hRef+500?', lower than this flight allows':''}. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft. Clouds on site can differ from the airport: check them before takeoff${m.ceil<hRef+500?`, and if they're this low on site, wait for them to lift${m.ceil-500>=100?` or fly no higher than ${n0(Math.floor((m.ceil-500)/10)*10)} ft`:''}`:''}.`,1);
     if(m.wx.length)w.push(['',`METAR weather: ${m.wx.join(' ')}.`])}
-  if(I.precip)add('r','Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.',1,true);
+  if(I.precip)add('r',I.kit.lid?'Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.':'Rain, snow or fog falling: photos lose contrast and water spots the lens. Wait it out.',1,true);
   if(I.snow)add('r',lid?'Snow on the ground: lidar measures the snow, not the dirt.':'Snow on the ground: almost no texture to match, and it hides the real surface.',1,true);
   if(I.frost)add('a','Frost: Fair at best until it burns off. It changes the surface and glares in photos.',1.15);
   if(I.wet)add(lid?'r':'a',lid?'Wet ground: puddles and saturated fines return weak or no lidar points.':'Wet ground: Fair at best until it dries. Puddles reflect the sky and match poorly.',lid?1.3:1.15);
   if(I.dust)add('a','Dust: lidar returns off dust clouds and photos haze over. Fly before hauling starts or pause the trucks.',1.2);
   if(I.sky==='smoke')add('a','Wildfire smoke cuts light and contrast. Light smoke is workable; heavy smoke, wait.',lid?1.15:1.25);
   if(I.dWind!=null&&I.dGust==null)w.push(['','Drone wind entered without a gust. If DJI Pilot shows gusts, enter the highest in Air gust; the planner uses the drone numbers as final.']);
-  {const kOnly=ksrc&&!dsrc,stopW=gw>25||wm>20;
+  {const kOnly=ksrc&&!dsrc,stopW=gw>W.gstop||wm>W.stop;
    if(kOnly&&I.gGust==null&&I.gWind!=null)w.push(['a',`No Kestrel MAX entered, so gusts at ${n0(I.hAbove)} ft are estimated at 1.5× the average wind (${n0(gm)} mph). Enter the MAX for a truer number.`]);
-   if(kOnly&&!stopW&&(wm>=15||gw>20))add('a',`On the fence: the Kestrel predicts about ${n0(wm)} mph gusting ${n0(gw)} mph at ${n0(I.hAbove)} ft, close to the limit (20 steady, 25 gusts). Hover at ${n0(I.hAbove)} ft and enter the drone's wind to confirm.`,1.05);
-   if(kOnly&&stopW&&wm<=23&&gm<=29)w.push(['a',`Just over the limit on the Kestrel's prediction. A drone reading at ${n0(I.hAbove)} ft can confirm, but expect it to hold.`])}
-  if(gw>25||wm>20)add('r',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph at flight height is too strong for steady lines. The M400 is rated to 27 mph; the planner stops at 20 mph sustained or 25 mph gusts at flight height to protect accuracy.`,1,true);
-  else if(gw>15)add('a',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph: top speed reduced so the drone holds its lines.`,1.12);
+   if(kOnly&&!stopW&&(wm>=W.marg||gw>W.gmarg))add('a',`On the fence: the Kestrel predicts about ${n0(wm)} mph gusting ${n0(gw)} mph at ${n0(I.hAbove)} ft, close to the limit (${W.stop} steady, ${W.gstop} gusts). Hover at ${n0(I.hAbove)} ft and enter the drone's wind to confirm.`,1.05);
+   if(kOnly&&stopW&&wm<=W.stop+3&&gm<=W.gstop+4)w.push(['a',`Just over the limit on the Kestrel's prediction. A drone reading at ${n0(I.hAbove)} ft can confirm, but expect it to hold.`])}
+  if(gw>W.gstop||wm>W.stop)add('r',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph at flight height is too strong for steady lines. The ${KT.dr.short} is rated to ${Math.round(KT.dr.wind)} mph${KT.dr.windEst?' (est.)':''}; the planner stops at ${W.stop} mph sustained or ${W.gstop} mph gusts at flight height to protect accuracy.`,1,true);
+  else if(gw>W.marg)add('a',`Wind about ${n0(wm)} mph gusting ${n0(gw)} mph: top speed reduced so the drone holds its lines.`,1.12);
   if(p.cwind)w.push(['a','Route angle changed for wind: '+p.cwhy]);
   if(p.ckeep)add('a','Crosswind on your chosen course angle: expect the drone to crab and photo footprints to skew a little. Keep speed at or below the planner\'s number and watch Propeller\'s checkpoint report.',1.06);
-  if(el<-0.5&&I.lux==null)add('r','The sun is down. Photogrammetry is out; lidar needs night authorization.',1,!lid);
-  else if(!lid&&el<10&&I.lux==null)add('r',`Sun only ${el.toFixed(0)}° up: too dark and shadowed for accurate photos. Fly lidar or come back near ${clk(sd.noon)}.`,1.4,el<5);
+  if(el<-0.5&&I.lux==null)add('r',I.kit.lid?'The sun is down. Photogrammetry is out; lidar needs night authorization.':'The sun is down. Photogrammetry is out.',1,!lid);
+  else if(!lid&&el<10&&I.lux==null)add('r',`Sun only ${el.toFixed(0)}° up: too dark and shadowed for accurate photos. ${I.kit.lid?'Fly lidar or come':'Come'} back near ${clk(sd.noon)}.`,1.4,el<5);
   if(!lid&&el>=5&&el<25&&['clear','thin','partly'].includes(I.sky))add('a',`Sun ${el.toFixed(0)}° up in direct light: long shadows off piles and walls (a 30 ft pile throws about ${n0(30/Math.tan(Math.max(5,el)*R))} ft). Overcast or a higher sun is better.`,1+0.35*Math.min(1,(25-el)/15));
   if(!lid&&I.sky==='partly')add('a','Sun in and out: exposure jumps between photos and shadows move. Wait for steady overcast or steady sun.',1.12);
   if(!lid&&I.sky==='over'&&el>=10)w.push(['g','Overcast is ideal light for photogrammetry: even, no hard shadows.']);
-  if(!lid&&iso>cap)add('r',`Too dark: ${ap===4?'f/4':'f/2.8'} at 1/${sh} needs about ISO ${n0(iso)}, over your ${cap} limit.${I.keep&&rap!==4?' Opening to f/2.8 would fix it.':' Fly lidar or come back closer to '+clk(sd.noon)+'.'}`,1.3,iso>cap*2);
-  else if(!lid&&iso>400)add('a',`Expect about ISO ${n0(iso)}: above Propeller's preferred ISO 400 (they get the best results under 400 and warn on upload above 800). Fly closer to midday for cleaner photos.`,1.08);
-  if(I.temp<-4)add('r','Below the L3 rating of -4 °F.',1,true);
+  if(!lid&&iso>cap)add('r',`Too dark: ${ap===4?'f/4':'f/2.8'} at 1/${sh} needs about ISO ${n0(iso)}, over your ${cap} limit.${I.keep&&rap!==4?' Opening to f/2.8 would fix it.':(I.kit.lid?' Fly lidar or come':' Come')+' back closer to '+clk(sd.noon)+'.'}`,1.3,iso>cap*2);
+  else if(!lid&&iso>400)add('a',KT.papp==='propeller'?`Expect about ISO ${n0(iso)}: above Propeller's preferred ISO 400 (they get the best results under 400 and warn on upload above 800). Fly closer to midday for cleaner photos.`:`Expect about ISO ${n0(iso)}: above 400, where photo noise starts to cost matching. Fly closer to midday for cleaner photos.`,1.08);
+  if(I.temp<KT.minF)add('r',`Below the ${KT.coldBy} rating of ${KT.minF} °F.`,1,true);
+  else if(I.temp>KT.maxF)add('r',`Above the ${KT.hotBy} rating of ${KT.maxF} °F.`,1,true);
   else if(I.temp<15)add('a',`At ${I.temp} °F batteries lose a lot (about ${Math.round(p.usable)} min a set). Pre-heat and land with extra reserve.`,1.05);
   else if(I.temp<50)w.push(['',`At ${I.temp} °F a battery set gives about ${Math.round(p.usable)} min. Keep batteries above 60 °F until takeoff.`]);
-  if(I.temp<41)w.push(['','TB100 batteries only charge between 41 and 113 °F. Charge them in the truck cab, not outside.']);
+  if(I.temp<41)w.push(['',KT.dr.charge?`${KT.dr.bName} batteries only charge between ${KT.dr.charge[0]} and ${KT.dr.charge[1]} °F. Charge them in the truck cab, not outside.`:'Batteries charge poorly in the cold. Charge them in the truck cab, not outside.']);
   else if(I.temp>95)add('a',`At ${I.temp} °F heat shimmer softens afternoon photos and batteries run warm. Fly mornings.`,lid?1:1.1);
   if(T==='flat'&&I.relief>15)add('a',`${I.relief} ft of change is more than flat. Pick "grade changes" so terrain follow is considered.`,1.05);
   if(I.tf&&I.surf)w.push(['a','Terrain follow on your imported Propeller surface. Make sure it\'s current: anything dug or piled since it was flown will be off.']);
-  if(I.tf&&!I.surf)w.push(['a',`Terrain follow on: FlightHub 2 follows its built-in elevation, not a Propeller surface. That grid is coarse and can be tens of feet off, and it doesn't know about stockpiles or recent digging, so piles sit closer than ${n0(p.hRef)} ft. Keep extra clearance over piles and structures.`]);
+  if(I.tf&&!I.surf)w.push(['a',`Terrain follow on: ${MAPPS[I.kit.mapp].replace('DJI ','')} follows its built-in elevation, not ${I.kit.papp==='propeller'?'a Propeller':'your own'} surface. That grid is coarse and can be tens of feet off, and it doesn't know about stockpiles or recent digging, so piles sit closer than ${n0(p.hRef)} ft. Keep extra clearance over piles and structures.`]);
   if(I.tf&&I.tfm==='on'&&!I.tfNeed)w.push(['','You turned terrain follow on. The ground here doesn\'t need it: ALT from takeoff gives straighter, faster lines.']);
   if(I.tf&&!I.surf&&!I.lidTf&&(T==='pit'||T==='piles'))w.push(['a',`The built-in elevation doesn't know this ${T==='pit'?'pit':'pile yard'}. AGL here flies about like ALT but with extra climbs. ALT set from the highest ground is the better choice.`]);
   if(!I.tf&&I.tfNeed&&I.tfm==='off')add('a',`You turned terrain follow off on ${n0(I.relief)} ft of elevation change. The low ground is ${n0(p.hRef+I.relief)} ft from the drone, so detail there drops.`,1.1);
   if(!I.tf&&(T==='rolling'||I.corr||T==='flat')&&I.relief>0)w.push(['g',`Terrain follow off: ${n0(I.relief)} ft of change is small next to the ${n0(p.hRef)} ft height, so ALT from takeoff gives straight, full-speed lines.`]);
   if(I.tf&&T==='mountain')w.push(['g','Mountain site: terrain follow is needed. Lines along the contours, side overlap +10%, speed capped for the climbs.']);
   if(!I.tf)w.push(['g',`ALT: "Highest ground vs takeoff" is your best guess, so the route ends up about ${n0(p.hRef)} ft over the highest ground, not exactly. That's fine: a few feet either way barely changes GSD. Round up when unsure so you never end up lower than planned.`]);
-  if(!I.tf&&T==='pit')w.push(['','Constant height above the rim. North-facing walls sit in shadow on sunny winter days, so consider lidar if they matter.']);
+  if(!I.tf&&T==='pit')w.push(['',`Constant height above the rim. North-facing walls sit in shadow on sunny winter days${I.kit.lid?', so consider lidar if they matter':'; fly near midday or on an overcast day if they matter'}.`]);
   if(!I.tf&&T==='piles')w.push(['','Height set above the tallest pile, side overlap +10% for the backsides of piles.']);
   if(p.blur>blurLim+0.01)add('a',`Photo blur ${p.blur.toFixed(1)} px is over the ${blurLim} px target.`,1.1);
   if(lid&&p.dens<I.target)add('r',`Density ${n0(p.dens)} pts/ft² is under your ${I.target} minimum.`,1.2);
@@ -611,35 +660,36 @@ function plan(I,md){
   if(p.sets>1)w.push([p.leg<I.minT-0.05?'r':'g',`${p.sets} battery legs of about ${tm(p.leg)} each: swap batteries at about ${tm(p.leg)}, even with charge left, so every leg clears ${I.minT} min for PPK. ${I.corr?'Set the cutting distance so each segment is about the same length.':'Split into '+p.sets+' routes of about equal size, overlapping about 100 ft at the seams.'}`]);
   if(!lid&&sd.from)w.push(['g',`Best light today: ${clk(sd.from)} to ${clk(sd.to)}. Sunset about ${sd.set?clk(sd.set):'—'}.`]);
   {const ac=I.corr?I.clen*I.cwid/43560:Math.max(1,I.acres),ap=Math.max(['pit','rolling','mountain','piles'].includes(T)||I.relief>=30?2:1,1+Math.ceil(Math.max(0,ac-100)/50));
-   p.aps=ap;w.push(['g',`Ground control: about ${ap} AeroPoint${ap>1?'s':''} for ${n0(ac)} acres (Propeller: 1 per 100 acres plus 1 for each additional 50). Spread them evenly like toppings on a pizza: ${T==='pit'?'top and bottom of the pit, ':''}${T==='piles'?'between and around the piles, ':''}${I.corr?'spaced along the corridor, alternating sides, ':'site corners, '}and on the highest and lowest points being surveyed${I.relief>=30?` (Propeller wants this with ${n0(I.relief)} ft of elevation change, even under 100 acres)`:''}, all inside the flight boundary. Add as many checkpoints as you like. Solid RTK fix and IMU calibration on.`])}
-  const rng=hRef+I.depth/2;p.acc=(lid?0.10*rng/394:2.5*gsd(rng)/12)*pen;
-  if(lid)p.accDJI=(1.7+0.011*rng*0.3048)/30.48*pen; // DJI L3 spec: 3 cm RMSE at 120 m, 5 cm at 300 m (lab best case), straight line between
-  if(lid&&I.lidTf)w.push(['a',`Lidar: on ALT the low ground would be ${n0(I.hAbove+I.relief)} ft away, past the L3's 300 ft limit (Propeller), so terrain follow is on for this lidar flight. FlightHub 2's built-in elevation may not know the pit, so check the route clears the rim and piles.`]);
-  if(lid&&hRef>300)add('r','Lidar above 300 ft: past the L3 limit Propeller gives. Fly 300 ft or lower.',1.3);
+   p.aps=ap;if(I.kit.papp!=='propeller'){const g=Math.max(5,ap);p.aps=g;w.push(['g',`Ground control: at least ${g} ground control points for ${n0(ac)} acres, spread over the whole site and on the highest and lowest ground${T==='pit'?' (top and bottom of the pit)':T==='piles'?' (between and around the piles)':I.corr?' (along the corridor, alternating sides)':''}, all inside the flight boundary. Five is a common minimum; check ${PAPPS[I.kit.papp]==='Other'?'your processing software':PAPPS[I.kit.papp]}'s guidance. Add checkpoints to measure accuracy. Solid RTK fix${I.kit.lid&&lid?' and IMU calibration on':''}.`])}
+   else w.push(['g',`Ground control: about ${ap} AeroPoint${ap>1?'s':''} for ${n0(ac)} acres (Propeller: 1 per 100 acres plus 1 for each additional 50). Spread them evenly like toppings on a pizza: ${T==='pit'?'top and bottom of the pit, ':''}${T==='piles'?'between and around the piles, ':''}${I.corr?'spaced along the corridor, alternating sides, ':'site corners, '}and on the highest and lowest points being surveyed${I.relief>=30?` (Propeller wants this with ${n0(I.relief)} ft of elevation change, even under 100 acres)`:''}, all inside the flight boundary. Add as many checkpoints as you like. Solid RTK fix and IMU calibration on.`])}
+  const rng=hRef+I.depth/2;p.acc=(lid?LD.acc(rng):1.25*KT.gkN*rng/12)*pen;
+  if(lid&&LD.dji)p.accDJI=LD.dji(rng)*pen; // DJI L3 spec: 3 cm RMSE at 120 m, 5 cm at 300 m (lab best case), straight line between
+  if(lid&&I.lidTf)w.push(['a',`Lidar: on ALT the low ground would be ${n0(I.hAbove+I.relief)} ft away, past ${LD.maxWhy}, so terrain follow is on for this lidar flight. ${MAPPS[KT.mapp].replace('DJI ','')}'s built-in elevation may not know the pit, so check the route clears the rim and piles.`]);
+  if(lid&&hRef>LD.maxFt)add('r',`Lidar above ${LD.maxFt} ft: past ${LD.maxWhy}. Fly ${LD.maxFt} ft or lower.`,1.3);
   if(!I.corr&&p.mg>I.mgn)w.push(['a',`Margin widened to ${n0(p.mg)} ft to reach ${I.minT} min, so overlap stays at ${p.side}/${p.fwd}. The lines run ${n0(p.mg)} ft past the boundary: if roads, buildings or people are there, untick "Widen the margin" in Advanced and the planner adds overlap instead.`]);
-  {const g=gw;p.wtxt=`Wind ${n0(wm)} mph (${wS}), gusts ${n0(gw)} mph (${gEst?'no gust reported, so 1.3× the wind':gS}) at ${n0(I.hAbove)} ft. `+(g>20?`Gusts over 20 mph: speed capped at ${lid?12:9} mph.`:g>15?`Gusts of 15 to 20 mph: speed capped at ${lid?15:11} mph.`:`Light enough that it doesn't limit speed (that starts when gusts at flight height pass 15 mph).`)+(wm>10&&!I.corr?' Over 10 mph, route angle checks the crosswind.':'');if(g<=15)w.push(['g','Wind: '+p.wtxt])}
+  {const g=gw;p.wtxt=`Wind ${n0(wm)} mph (${wS}), gusts ${n0(gw)} mph (${gEst?'no gust reported, so 1.3× the wind':gS}) at ${n0(I.hAbove)} ft. `+(g>W.gmarg?`Gusts over ${W.gmarg} mph: speed capped at ${lid?12:9} mph.`:g>W.marg?`Gusts of ${W.marg} to ${W.gmarg} mph: speed capped at ${lid?15:11} mph.`:`Light enough that it doesn't limit speed (that starts when gusts at flight height pass ${W.marg} mph).`)+(wm>10&&!I.corr?' Over 10 mph, route angle checks the crosswind.':'');if(g<=W.marg)w.push(['g','Wind: '+p.wtxt])}
   p.I=I;p.stop=stop;p.red=red;p.w=w;p.steps=steps;
   const a=p.acc;p.grade=stop?6:Math.max(red?5:amb?2:1,I.wet||I.frost?4:1,a<=0.045?1:a<=0.07?2:a<=0.10?3:a<=0.14?4:5); // puddles or frost: Fair at best
   return p;
 }
 
 function rows(p,I){
-  const camChg=p.changed&&!I.keep;
-  const r=[['Route type',I.corr?'Linear Route':'Area Route'],['Collection method','Ortho Collection'],
-  ['Altitude mode',I.tf?(I.surf?'AGL, following your imported Propeller surface':'AGL, terrain follow on FlightHub 2\'s built-in elevation (no imported surface)'):'ALT relative to takeoff'],
-  ['Target surface to takeoff point',I.tf?'0 (not used in AGL)':`${I.tsto>0?'+':''}${n0(I.tsto)} ft (${n0(I.tsto*0.3048)} m): highest ground ${I.tsto>0?'above':I.tsto<0?'below':'level with'} takeoff`,!I.tf&&I.tsto!==0],
-  ['Photo mode',`Distance interval shot, about every ${n0(p.r.al)} ft`],
-  ['Route altitude',I.tf?`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) above ${I.surf?'your imported surface':'FlightHub 2\'s built-in ground; piles and new fill sit closer'}`:`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) over the highest ground (close, based on your best-guess number)${I.tsto?`, about ${n0(p.hRef+I.tsto)} ft above takeoff. Check FlightHub 2's altitude preview shows that`:''}`],
-  ['Terrain follow',I.tf?(I.tfm==='on'?'On (you chose it)':I.lidTf&&!I.tfNeed?'On: keeps the lidar within 300 ft of the ground (Propeller)':'On: the elevation change needs it'):(I.tfm==='off'?'Off (you chose it)':'Off: not needed here')],
+  const camChg=p.changed&&!I.keep,KT=I.kit,dji=KT.mapp==='fh2'||KT.mapp==='pilot2',app=MAPPS[KT.mapp],ap0=app.replace('DJI ',''),pr=KT.papp==='propeller',fh=KT.mapp==='fh2';
+  const r=[['Route type',dji?(I.corr?'Linear Route':'Area Route'):KT.mapp==='dd'?(I.corr?'Map plan drawn along the corridor':'Map plan'):(I.corr?'Corridor mission':'Polygon or grid mission')],...(dji?[['Collection method','Ortho Collection']]:[]),
+  ['Altitude mode',I.tf?(I.surf?`AGL, following your imported ${pr?'Propeller ':''}surface`:fh?'AGL, terrain follow on FlightHub 2\'s built-in elevation (no imported surface)':`Terrain follow on ${ap0}'s built-in elevation (no imported surface)`):dji?'ALT relative to takeoff':'Fixed height relative to takeoff']];
+  if(dji)r.push(['Target surface to takeoff point',I.tf?'0 (not used in AGL)':`${I.tsto>0?'+':''}${n0(I.tsto)} ft (${n0(I.tsto*0.3048)} m): highest ground ${I.tsto>0?'above':I.tsto<0?'below':'level with'} takeoff`,!I.tf&&I.tsto!==0]);
+  r.push(...(dji?[['Photo mode',`Distance interval shot, about every ${n0(p.r.al)} ft`]]:[]),
+  ['Route altitude',I.tf?`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) above ${I.surf?'your imported surface':`${fh?'FlightHub 2':ap0}'s built-in ground; piles and new fill sit closer`}`:`${n0(p.hRef)} ft (${(p.hRef*0.3048).toFixed(0)} m) over the highest ground (close, based on your best-guess number)${I.tsto?`, about ${n0(p.hRef+I.tsto)} ft above takeoff. Check ${fh?'FlightHub 2':ap0}'s altitude preview shows that`:''}`],
+  ['Terrain follow',I.tf?(I.tfm==='on'?'On (you chose it)':I.lidTf&&!I.tfNeed?`On: keeps the lidar within ${I.kit.lid?I.kit.lid.maxWhy:'300 ft'}`.replace("the L3's 300 ft limit (Propeller)",'300 ft of the ground (Propeller)'):'On: the elevation change needs it'):(I.tfm==='off'?'Off (you chose it)':'Off: not needed here')],
   ['Global flight speed',`${p.v} mph (${(p.v*0.44704).toFixed(1)} m/s)`],
   ['Course angle',p.course,p.cwind],
   ...(p.cross?[['Second route','Same area, course angle turned 90°']]:[]),
-  ...(I.corr?[['Left and right extension',`${n0(I.cwid/2+60)} ft each side`],['Cutting distance',p.sets>1?`About ${n0(Math.ceil((I.clen+120)/p.sets/100)*100)} ft`:'Not needed']]:[['Margin',p.mg>I.mgn?`${n0(p.mg)} ft: widened from ${n0(I.mgn)} ft to reach the ${I.minT} min minimum. Lines run past your boundary, so check the edges for roads, buildings or people`:`${n0(p.mg)} ft (keep AeroPoints inside the boundary)`,p.mg>I.mgn]]),
-  ['Elevation optimization','Off (Propeller doesn\'t use the extra angled photos)'],['Upon completion','Return to Home']];
-  if(p.lid)r.push(['Sampling rate',p.kHz+' kHz'],['Return mode',p.returns],['Scanning mode',p.scan],['IMU calibration','On (about 15 s per line, counted in flight time)'],['RGB coloring','On (Propeller needs it to process)'],['Efficiency Mode','Off (costs 10–30% accuracy)']);
+  ...(I.corr?[['Left and right extension',`${n0(I.cwid/2+60)} ft each side`],['Cutting distance',p.sets>1?`About ${n0(Math.ceil((I.clen+120)/p.sets/100)*100)} ft`:'Not needed']]:[['Margin',p.mg>I.mgn?`${n0(p.mg)} ft: widened from ${n0(I.mgn)} ft to reach the ${I.minT} min minimum. Lines run past your boundary, so check the edges for roads, buildings or people`:`${n0(p.mg)} ft (keep ${pr?'AeroPoints':'ground control'} inside the boundary)`,p.mg>I.mgn]]),
+  ...(dji?[['Elevation optimization',pr?'Off (Propeller doesn\'t use the extra angled photos)':'Off (adds angled photos a nadir map doesn\'t need)']]:[]),['Upon completion','Return to Home']);
+  if(p.lid)r.push(['Sampling rate',p.kHz+' kHz'],['Return mode',p.returns],['Scanning mode',p.scan],['IMU calibration','On (about 15 s per line, counted in flight time)'],['RGB coloring',pr?'On (Propeller needs it to process)':'On (colors the point cloud)'],...(KT.pay==='l3'?[['Efficiency Mode','Off (costs 10–30% accuracy)']]:[]));
   r.push(['Side overlap',p.side+'%'],['Forward overlap',p.fwd+'%'],
    ['Shutter','1/'+p.sh,p.sh!==1000],['Aperture',p.ap===4?'f/4':'f/2.8',p.ap!==4],
-   ['ISO',`Auto, max ${I.isoCap} (expect about ${n0(Math.max(100,p.iso))})`],['Exposure (EV)',p.evc],['White balance',['clear','thin','partly'].includes(I.sky)?'Sunny (set to conditions)':'Cloudy (set to conditions)'],['Mechanical shutter','On'],['Dewarping','Off'],['Image format','JPG'],['Photo size',I.res==='12k'?'12K (100 MP): uses your gigapixel allowance about 4× faster':'6K (25 MP): same accuracy per Propeller, easy on gigapixel limits'],['Camera angle','Nadir (-90°)'],['Shooting angle','Aligned with route (Propeller wants "course aligned": camera faces the same way relative to every flight line)',true]);
+   ['ISO',`Auto, max ${I.isoCap} (expect about ${n0(Math.max(100,p.iso))})`],['Exposure (EV)',p.evc],['White balance',['clear','thin','partly'].includes(I.sky)?'Sunny (set to conditions)':'Cloudy (set to conditions)'],['Mechanical shutter','On'],...(dji?[['Dewarping','Off']]:[]),['Image format','JPG'],...(KT.cam.res?[['Photo size',KT.resK==='12k'?(pr?'12K (100 MP): uses your gigapixel allowance about 4× faster':'12K (100 MP): about 4× the data, no accuracy gain'):(pr?'6K (25 MP): same accuracy per Propeller, easy on gigapixel limits':'6K (25 MP): same accuracy, easier on storage and processing')]]:[]),['Camera angle','Nadir (-90°)'],...(dji?[['Shooting angle',pr?'Aligned with route (Propeller wants "course aligned": camera faces the same way relative to every flight line)':'Aligned with route (camera faces the same way relative to every flight line)',true]]:[]));
   return r;
 }
 
@@ -727,10 +777,10 @@ function cands(I,md,p){const c=[],sd=sunDay(I.day||today()),setv=(id,v)=>{const 
   if(I.dust)c.push({lab:'Fly before hauling starts, or pause the trucks',mod:o=>{o.dust=false},ap:()=>setv('dust',false)});
   if(p.ckeep)c.push({lab:'Turn the lines into the wind',mod:o=>{o.keepAng=false},ap:()=>setv('keepAng',false)});
   if(I.keep&&p.changed)c.push({lab:`Use the recommended camera (${p.rap===4?'f/4':'f/2.8'} at 1/${p.rsh})`,mod:o=>{o.keep=false},ap:()=>setv('keep',false)});
-  if(p.gw>15)c.push({lab:'Wait for wind under 10 mph, gusts under 15, at flight height',mod:o=>{o.wind=7;o.gust=12;o.gWind=null;o.gGust=null},ap:()=>{setv('wind',7);setv('gust',12);setv('gWind','');setv('gGust','')}});
+  if(p.gw>I.kit.W.marg)c.push({lab:`Wait for wind under 10 mph, gusts under ${I.kit.W.marg}, at flight height`,mod:o=>{o.wind=7;o.gust=12;o.gWind=null;o.gGust=null},ap:()=>{setv('wind',7);setv('gust',12);setv('gWind','');setv('gGust','')}});
   if(md==='photo'&&I.sky==='partly')c.push({lab:'Wait for steady overcast',mod:o=>{o.sky='over'},ap:()=>setv('sky','over')});
   if(md==='photo'&&I.sky==='smoke')c.push({lab:'Wait for the smoke to clear',mod:o=>{o.sky='thin'},ap:()=>setv('sky','thin')});
-  c.push({lab:md==='photo'?'Fly lidar instead (uses credits)':'Fly photogrammetry instead',md:md==='photo'?'lidar':'photo',mod:()=>{},ap:()=>{mode=md==='photo'?'lidar':'photo'}});
+  if(I.kit.lid)c.push({lab:md==='photo'?`Fly lidar instead${I.kit.papp==='propeller'?' (uses credits)':''}`:'Fly photogrammetry instead',md:md==='photo'?'lidar':'photo',mod:()=>{},ap:()=>{mode=md==='photo'?'lidar':'photo'}});
   return c}
 function improve(I,md,p,g){const c=cands(I,md,p),res=[];
   const ev=set=>{const o={...I};let m=md;set.forEach(x=>{x.mod(o);if(x.md)m=x.md});derive(o);const q=plan(o,m);return {set,q}};
@@ -769,7 +819,7 @@ function showWhen(I,md,p){const box=$('when');
   const bw=best?win(best.fg):null,inWin=bw&&cur>=bw[0].t&&cur<=bw[1].t;
   const durTxt=tm(dur);
   let head;
-  if(!best)head=`<b>No good photo window today</b><p>Light never holds for a ${durTxt} photo flight at these settings. Fly lidar.</p>`;
+  if(!best)head=`<b>No good photo window today</b><p>Light never holds for a ${durTxt} photo flight at these settings.${I.kit.lid?' Fly lidar.':' Try another day.'}</p>`;
   else if(better)head=`<b>${inWin?'Your start works, but':'Move your start:'} best start ${clk(best.t)}</b><p>This flight runs about ${durTxt} with battery swaps. Starting at ${clk(cur)} it grades ${G[mine.fg]} from takeoff to landing; starting at ${clk(best.t)} it grades ${G[best.fg]} (±${best.facc.toFixed(3)} ft). <strong>To stay ${G[best.fg]} the whole flight, take off between ${clk(bw[0].t)} and ${clk(bw[1].t)}.</strong>${md==='lidar'&&best.fg<=3?' Flying then lets you use photogrammetry and save the lidar credits.':''}</p><button class="use" id="useBest">Use ${clk(best.t)}</button> <button class="use" id="useEarly" style="background:var(--bg);color:var(--co);border:1px solid var(--co)">Earliest: ${clk(bw[0].t)}</button>`;
   else head=`<b>${mine.fg<=3?'Good start':'Best start today'}: ${clk(cur)}</b><p>This flight runs about ${durTxt} with battery swaps and stays ${G[mine.fg]} from takeoff to landing. Take off by ${clk(bw[1].t)} to keep it that way.</p>`;
   // start windows for each grade worth flying
@@ -789,8 +839,21 @@ function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
     const list=res.length?res:best?[best]:[];box.querySelectorAll('.ap').forEach((b,i)=>b.onclick=()=>{list[i].set.forEach(x=>x.ap());tgt=null;render()})}
   if($('impX'))$('impX').onclick=()=>{tgt=null;render()}}
 const cur=()=>mode==='auto'?recMode:mode;
+function kitUI(I){const k=I.kit;
+  $('payBox').hidden=!!k.dr.cam;[...$('pay').options].forEach(o=>{o.hidden=o.disabled=!(k.dr.pay||[]).includes(o.value)});if(!k.dr.cam&&$('pay').value!==k.pay)$('pay').value=I.pay=k.pay;
+  $('lensBox').hidden=k.pay!=='p1';$('res').parentElement.hidden=!k.cam.res;if(k.cam.res)$('res').value=k.resK;
+  $('shot').placeholder=`${k.cam.shot}${k.cam.shotEst?' (est.)':''}`;$('prop').closest('div').hidden=!(k.pay==='l3'&&k.papp==='propeller');
+  $('pKit').textContent=`${k.name} · ${MAPPS[k.mapp].replace('DJI ','')} · ${PAPPS[k.papp]}`;
+  $('kitSum').textContent=`${k.name} · ${MAPPS[k.mapp].replace('DJI ','')} · ${PAPPS[k.papp]}`;$('mLid').hidden=!k.lid;if(!k.lid&&mode==='lidar')mode='auto';
+  $('rtTitle').textContent=`${MAPPS[k.mapp].replace('DJI ','')} settings`;$('route').previousElementSibling.textContent=`${MAPPS[k.mapp].replace('DJI ','')} route distance (ft)`;
+  {const a=MAPPS[k.mapp].replace('DJI ',''),pr=k.papp==='propeller';$('surfLbl').textContent=`${pr?'Propeller s':'S'}urface imported in ${a}`;$('tfOnOpt').textContent=`On: ${['fh2','pilot2'].includes(k.mapp)?'AGL':'terrain follow'} with ${a}'s built-in elevation`}
+  const n=[];if(k.dr.windEst)n.push(`${k.dr.name} wind rating isn't published; planned at ${Math.round(k.dr.wind)} mph.`);if(k.cam.shotEst)n.push(`Photo interval isn't published; planned at ${k.cam.shot} s. Enter yours above.`);
+  if(I.drone!=='m400')n.push(`Battery minutes are a planning estimate (${k.dr.batt} at 70 °F); set yours under Advanced.`);if(!['fh2','pilot2'].includes(k.mapp))n.push(`Settings names are general; match them to ${MAPPS[k.mapp]}'s screens.`);
+  document.querySelectorAll('[data-k]').forEach(e=>{const t=e.dataset.k;e.textContent=t==='temps'?(I.drone==='m400'&&k.pay==='l3'?'-4 °F (the L3 rating)':`${k.minF} to ${k.maxF} °F (the ${k.name} rating)`):k.W[t]});
+  [...$('pMd').options].forEach(o=>{if(o.value==='lidar')o.hidden=o.disabled=!k.lid});if(!k.lid&&$('pMd').value==='lidar')$('pMd').value='auto';
+  if(!k.lid)n.push('Photo only: no lidar on this kit.');$('kitNote').textContent=n.join(' ');$('kitNote').hidden=!n.length}
 function render(){
-  const I=read();
+  const I=read();kitUI(I);
   try{localStorage.setItem('fsp4',JSON.stringify({...I,_mode:mode,_day:today(),_wx:wxToday}))}catch(e){}
   ['mAuto','mPho','mLid'].forEach((id,i)=>$(id).setAttribute('aria-pressed',mode===['auto','photo','lidar'][i]));
   const cr=I.corr;document.querySelectorAll('.aOnly').forEach(e=>e.hidden=cr);document.querySelectorAll('.cOnly').forEach(e=>e.hidden=!cr);
@@ -801,7 +864,7 @@ function render(){
   const usePhoto=ph.grade<=3||ph.grade<=ld.grade;recMode=usePhoto?'photo':'lidar';
   const why=ph.w.filter(x=>x[0]==='r').map(x=>x[1].split(/[.:]/)[0].toLowerCase());
   const md=cur(),p=md==='photo'?ph:ld;$('kOut').textContent=(p.wsrc?`Using your field readings${I.kUnit==='kt'?' (converted from knots)':''}: `:'No field readings: ')+p.wtxt;Object.assign(I,{tf:p.I.tf,depth:p.I.depth});$('tsWrap').hidden=!!I.tf;
-  $('rec').innerHTML=`<div><b>${mode==='auto'?'Fly ':'Recommended: '}${usePhoto?'photogrammetry':'lidar'}</b><span>${usePhoto?(ph.grade<=3?'Conditions support photos and processing is unlimited. Save the lidar credits.':'Photos are marginal, but lidar wouldn\'t do better. Fly photos and watch the checkpoint report.'):`Photos won't hold accuracy right now${why.length?' ('+why.join('; ')+')':''}. Worth the lidar credits.`}</span></div>`+(mode!=='auto'&&recMode!==mode?`<button id="recBtn">Switch to ${usePhoto?'photogrammetry':'lidar'}</button>`:'');
+  $('rec').innerHTML=`<div><b>${mode==='auto'?'Fly ':'Recommended: '}${usePhoto?'photogrammetry':'lidar'}</b><span>${!I.kit.lid?(ph.grade<=3?'Conditions support photos.':`Photos are marginal right now${why.length?' ('+why.join('; ')+')':''}. Fly with care and watch the checkpoint report, or wait for better conditions.`):usePhoto?(ph.grade<=3?(I.kit.papp==='propeller'?'Conditions support photos and processing is unlimited. Save the lidar credits.':'Conditions support photos. Save lidar for when photos won\'t hold.'):'Photos are marginal, but lidar wouldn\'t do better. Fly photos and watch the checkpoint report.'):`Photos won't hold accuracy right now${why.length?' ('+why.join('; ')+')':''}. ${I.kit.papp==='propeller'?'Worth the lidar credits.':'Lidar will do better.'}`}</span></div>`+(mode!=='auto'&&recMode!==mode?`<button id="recBtn">Switch to ${usePhoto?'photogrammetry':'lidar'}</button>`:'');
   if($('recBtn'))$('recBtn').onclick=()=>{mode='auto';render()};
   const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GR=['','≤ 0.045 ft','≤ 0.07 ft','≤ 0.10 ft','≤ 0.14 ft','> 0.14 ft','stop'];
   const scale=`<div class="scale">${G.slice(1).map((g,i)=>`<i role="button" tabindex="0" data-g="${i+1}" title="What it takes to reach ${g}" class="t${i+1}${p.grade===i+1?' on':''}${tgt===i+1?' sel':''}">${g}<small>${GR[i+1]}</small></i>`).join('')}</div><div class="imp" id="imp" ${tgt?'':'hidden'}></div>`;
@@ -840,7 +903,7 @@ function render(){
    const zone=v<=200?'Best':v<=400?'Target':v<=800?'Caution':'Bad';
    $('iso').innerHTML=`<h3>ISO guide <span>Expected about ISO ${n0(v)}: ${zone}${p.lid?' (affects point colors only, not lidar accuracy)':''}</span></h3><div class="isow"><div class="isob">${segs.map(z=>`<div style="flex:${lp(z[1])-lp(z[0])};background:${z[3]}">${z[2]}</div>`).join('')}</div><span class="isom" style="left:${lp(v)}%">You</span></div><div class="isoax">${[100,200,400,800,1600,3200,6400].map(x=>`<span style="left:${Math.min(97,Math.max(3,lp(x)))}%">${x}</span>`).join('')}</div><p><strong>Best</strong> 100–200: native, cleanest photos. <strong>Target</strong> 200–400: where Propeller gets its best results. <strong>Caution</strong> 400–800: usable, more noise; fly nearer midday or use 1/800. <strong>Bad</strong> over 800: Propeller warns on upload (errors over 6400); fly lidar or wait for better light.</p>`}
   $('steps').innerHTML=p.steps.map(s=>`<li><span>${s}</span></li>`).join('');
-  $('rtTitle').textContent=`FlightHub 2 settings · ${p.lid?'LiDAR':'Photogrammetry'} · ${cr?'Linear Route':'Area Route'}`;
+  $('rtTitle').textContent=`${MAPPS[I.kit.mapp].replace('DJI ','')} settings · ${p.lid?'LiDAR':'Photogrammetry'}${['fh2','pilot2'].includes(I.kit.mapp)?` · ${cr?'Linear Route':'Area Route'}`:''}`;
   $('tbl').innerHTML='<thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody>'+rows(p,I).map(r=>`<tr class="${r[2]?'chg':''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</tbody>';
   $('warn').innerHTML=p.w.map(a=>`<li class="${a[0]}">${a[1]}</li>`).join('');
   $('p107').hidden=p.hFloor<=400;$('p107').textContent=`Note: the lowest ground is ${n0(p.hFloor)} ft below the drone, above the FAA Part 107 400 ft AGL limit.`;
@@ -870,14 +933,17 @@ $('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabl
 {let armT=null;const cb=$('clearAll');
  cb.onclick=()=>{if(!cb.classList.contains('arm')){cb.classList.add('arm');cb.textContent='Tap again to clear everything';armT=setTimeout(()=>{cb.classList.remove('arm');cb.textContent='Clear all and start a new flight'},4000);return}
   clearTimeout(armT);try{localStorage.removeItem('fsp4')}catch(e){}
-  setVals({...D,day:today(),time:nowT()});mode='auto';tgt=null;
+  {const k=read();setVals({...D,day:today(),time:nowT(),drone:k.drone,pay:k.pay,lens:k.lens,mapp:k.mapp,papp:k.papp,shot:k.shot??'',batt:(DRONES[k.drone]||DRONES.m400).batt})}mode='auto';tgt=null;
   cb.classList.remove('arm');cb.textContent='Cleared. Defaults loaded, time set to now';render();window.scrollTo({top:0,behavior:'smooth'});
   setTimeout(()=>cb.textContent='Clear all and start a new flight',2500)}}
+if(!Object.keys(saved).length)$('kitCard').open=true; // fresh install: ask for equipment first
+$('pKitBtn').onclick=()=>{$('vField').click();$('kitCard').open=true;setTimeout(()=>$('kitCard').scrollIntoView({behavior:'smooth',block:'start'}),50)};
+$('drone').addEventListener('change',()=>{$('batt').value=(DRONES[$('drone').value]||DRONES.m400).batt;render()});
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
 render();
 // test hook: only with ?test in the URL (tests/standards.js); never used by the app itself
-if(/[?&]test\b/.test(location.search))window.__fsp={D,plan,mk:ov=>{const o={...D,...ov};OPT.forEach(k=>{if(o[k]===''||o[k]===undefined)o[k]=null});o.hAbove=Math.max(30,+o.hAbove);o.met=null;o.wxToday=true;o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;return derive(o)}};
+if(/[?&]test\b/.test(location.search))window.__fsp={D,plan,rows,kitOf,DRONES,CAMS,mk:ov=>{const o={...D,...ov};OPT.forEach(k=>{if(o[k]===''||o[k]===undefined)o[k]=null});o.hAbove=Math.max(30,+o.hAbove);o.met=null;o.wxToday=true;o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;return derive(o)}};
 // ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, windows, 7-day outlook ----
 {
 const AREAS={nampa:['Nampa',43.5407,-116.5635],caldwell:['Caldwell',43.6629,-116.6874],boise:['Boise',43.6150,-116.2023],meridian:['Meridian',43.6121,-116.3915],eagle:['Eagle',43.6955,-116.3540],star:['Star',43.6921,-116.4935],middleton:['Middleton',43.7068,-116.6201],kuna:['Kuna',43.4918,-116.4201],notus:['Notus',43.7254,-116.8007]};
@@ -910,11 +976,11 @@ function parseGrid(pr){const H={};
 // one hour: level 0 go, 1 marginal, 2 no-go; why = [level, text, category]; level-0 entries are notes
 function grade(h,H,md,gr=gnd()){const f=hf(H,33),wm=Math.round(h.w*f),gm=Math.round(h.g!=null&&h.g>0?Math.max(h.g,h.w)*f:h.w*f*1.3),why=[],el=sunEl(new Date(h.t+HR/2));let lv=0;
   const up=(l,s,c)=>{lv=Math.max(lv,l);why.push([l,s,c])};
-  if(wm>20||gm>25)up(2,`Wind ${wm} gusting ${gm} mph`,'wind');else if(wm>=15||gm>20)up(1,`Wind ${wm} gusting ${gm} mph`,'wind');
+  const KT=curKit(),W=KT.W;if(wm>W.stop||gm>W.gstop)up(2,`Wind ${wm} gusting ${gm} mph`,'wind');else if(wm>=W.marg||gm>W.gmarg)up(1,`Wind ${wm} gusting ${gm} mph`,'wind');
   const pop=h.pop||0;if(pop>=60)up(2,`${n0(pop)}% rain or snow`,'rain');else if(pop>=30)up(1,`${n0(pop)}% rain or snow`,'rain');
   const wx=h.wx||[];if(wx.some(x=>/thunder/.test(x)))up(2,'Thunderstorms','thunderstorms');else if(wx.some(x=>/fog|freezing/.test(x)))up(1,wxTxt(wx.filter(x=>/fog|freezing/.test(x))),'fog or freezing rain');
   if(h.vis!=null&&h.vis<3)up(1,`Visibility ${h.vis.toFixed(1)} mi forecast (Part 107 needs 3 on site)`,'visibility');
-  if(h.T<-4)up(2,`${n0(h.T)} °F, below the L3 rating`,'cold');else if(h.T<15)up(1,`${n0(h.T)} °F, cold batteries`,'cold');
+  if(h.T<KT.minF)up(2,`${n0(h.T)} °F, below the ${KT.coldBy} rating`,'cold');else if(h.T>KT.maxF)up(2,`${n0(h.T)} °F, above the ${KT.hotBy} rating`,'heat');else if(h.T<15)up(1,`${n0(h.T)} °F, cold batteries`,'cold');
   if(gr==='snow')up(2,md==='lidar'?'Snow on the ground: lidar measures the snow, not the dirt':'Snow on the ground: no texture, hides the real surface','snow');
   else if(gr==='wet')md==='lidar'?up(2,'Water or puddles: weak or no lidar returns','wet ground'):up(1,'Water or puddles: reflections match poorly','wet ground');
   else if(gr==='frost'&&h.T<=34)up(1,'Frost: wait for it to burn off','frost');

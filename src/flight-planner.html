@@ -349,7 +349,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 
     <details class="card adv" id="kitCard"><summary>Equipment and software: <span id="kitSum"></span></summary>
       <div class="grp">
-        <div><label for="drone">Drone</label><select id="drone"><option value="m400">DJI Matrice 400</option><option value="m350">DJI Matrice 350 RTK</option><option value="m4e">DJI Matrice 4E</option><option value="m3e">DJI Mavic 3 Enterprise</option><option value="p4rtk">DJI Phantom 4 RTK</option></select></div>
+        <div class="full"><label for="drone">Drone</label><select id="drone"><option value="m400">DJI Matrice 400</option><option value="m350">DJI Matrice 350 RTK</option><option value="m4e">DJI Matrice 4E</option><option value="m3e">DJI Mavic 3 Enterprise</option><option value="p4rtk">DJI Phantom 4 RTK</option></select></div>
         <div id="payBox"><label for="pay">Payload</label><select id="pay"><option value="l3">Zenmuse L3 (lidar + photo)</option><option value="l2">Zenmuse L2 (lidar + photo)</option><option value="p1">Zenmuse P1 (photo)</option></select></div>
         <div id="lensBox"><label for="lens">P1 lens</label><select id="lens"><option value="24">24 mm</option><option value="35">35 mm</option><option value="50">50 mm</option></select></div>
         <div><label for="mapp">Mission app</label><select id="mapp"><option value="fh2">DJI FlightHub 2</option><option value="pilot2">DJI Pilot 2</option><option value="dd">DroneDeploy</option><option value="pix4d">Pix4Dcapture</option></select></div>
@@ -366,6 +366,8 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div><label for="mgn">Margin (ft)</label><input type="number" id="mgn" min="0" step="5"></div>
         <div class="full"><label class="chk"><input type="checkbox" id="mgAuto"> Widen the margin when a flight is under the minimum time</label><div class="hint">Tried before adding overlap, up to 100 ft. Untick if roads or people are at the edges.</div></div>
         <div><label for="res">Photo size</label><select id="res"><option value="6k">6K (25 MP)</option><option value="12k">12K (100 MP)</option></select></div>
+        <div><label for="ovP">Starting photo overlap</label><select id="ovP"><option value="70">70/70</option><option value="75">75/75</option><option value="80">80/80</option></select></div>
+        <div><label for="ovL">Lidar side overlap</label><select id="ovL"><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option></select></div>
         <div><label for="isoCap">ISO limit</label><select id="isoCap"><option>400</option><option>800</option><option>1600</option></select></div>
         <div><label for="batt">Battery min at 70 °F</label><input type="number" id="batt" min="10" step="1"></div>
         <div><label for="target">Min lidar density (pts/ft²)</label><input type="number" id="target" min="1" step="1"></div>
@@ -397,6 +399,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div><label for="pSetup">Setup time (min)</label><input type="number" id="pSetup" min="0" step="5"></div>
         <div class="full"><label for="pMd">Method</label><select id="pMd"><option value="auto">Same as field tab</option><option value="photo">Photogrammetry</option><option value="lidar">LiDAR</option></select><div class="hint">Photos: low sun is marginal, sun down is no-go. LiDAR: both are marginal, since the RGB camera still has to capture usable color.</div></div>
         <div class="full hint" id="pJob"></div>
+        <div class="full hint">Equipment: <b id="pKit"></b> <button class="lnk" id="pKitBtn" type="button">Change</button></div>
       </div>
     </div>
     <div class="card">
@@ -426,8 +429,8 @@ const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
 const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
-const D={drone:'m400',pay:'l3',lens:'35',mapp:'fh2',papp:'propeller',shot:'',tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
-const F=Object.keys(D),TXT=['drone','pay','lens','mapp','papp','stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['shot','dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
+const D={drone:'m400',pay:'l3',lens:'35',mapp:'fh2',papp:'propeller',shot:'',ovP:'75',ovL:'50',tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
+const F=Object.keys(D),TXT=['ovP','ovL','drone','pay','lens','mapp','papp','stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['shot','dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
 const $=id=>document.getElementById(id);
 // Equipment profiles. Numbers are from the makers' published spec pages (Dec 2026) unless marked "est." (planning
 // estimates the user can change). Photo geometry per camera: RG = swath across track ÷ height, AL = footprint along
@@ -543,7 +546,7 @@ function plan(I,md){
   else if(ksrc)steps.push(`Wind from your Kestrel, scaled ×${kf.toFixed(2)} from head height to ${n0(I.hAbove)} ft: about ${n0(wm)} mph gusting ${n0(gm)} mph.`);
   // geometry
   const hRef=I.hAbove,hFloor=hRef+I.depth,sw=lid?LD.K:cam.RG,kHz=lid?LD.prr(hFloor):0,PRR=kHz*1000;
-  const levels=(lid?(max?[[60,80],[70,80]]:[[50,80],[60,80],[70,80]]):(max?[[80,80],[85,85]]:[[75,75],[80,80],[85,85]])).map(l=>lid?[Math.min(80,l[0]+I.extra),l[1]]:[Math.max(70,Math.min(85,l[0]+I.extra/2)),Math.max(70,Math.min(85,l[1]+I.extra/2))]).filter((l,i,a)=>i===0||l[0]!==a[i-1][0]);
+  const oP=Math.min(85,+I.ovP||75)+(max?5:0),oL=Math.min(70,+I.ovL||50)+(max?10:0),levels=(lid?[oL,oL+10,oL+20].filter(v=>v<=Math.max(70,oL)).map(v=>[Math.min(80,v),80]):[oP,oP+5,oP+10].filter(v=>v<=Math.max(85,oP)).map(v=>[Math.min(85,v),Math.min(85,v)])).map(l=>lid?[Math.min(80,l[0]+I.extra),l[1]]:[Math.max(70,Math.min(85,l[0]+I.extra/2)),Math.max(70,Math.min(85,l[1]+I.extra/2))]).filter((l,i,a)=>i===0||l[0]!==a[i-1][0]);
   const vmin=lid?10:6,blurLim=lid?(max?1:1.5):(max?0.75:1);
   const route=(side,fwd,e=0,mg=I.mgn)=>{const sp=sw*hRef*(1-side/100),al=cam.AL*hRef*(1-fwd/100);
     if(I.corr){const n=Math.max(lid?2:3,Math.ceil(Math.max(0,I.cwid+120-sw*hRef)/sp)+1)+e;return {sp,al,n,len:n*(I.clen+120)+(n-1)*sp,turns:n-1}}
@@ -836,6 +839,7 @@ function kitUI(I){const k=I.kit;
   $('payBox').hidden=!!k.dr.cam;[...$('pay').options].forEach(o=>{o.hidden=o.disabled=!(k.dr.pay||[]).includes(o.value)});if(!k.dr.cam&&$('pay').value!==k.pay)$('pay').value=I.pay=k.pay;
   $('lensBox').hidden=k.pay!=='p1';$('res').parentElement.hidden=!k.cam.res;if(k.cam.res)$('res').value=k.resK;
   $('shot').placeholder=`${k.cam.shot}${k.cam.shotEst?' (est.)':''}`;$('prop').closest('div').hidden=!(k.pay==='l3'&&k.papp==='propeller');
+  $('pKit').textContent=`${k.name} · ${MAPPS[k.mapp].replace('DJI ','')} · ${PAPPS[k.papp]}`;
   $('kitSum').textContent=`${k.name} · ${MAPPS[k.mapp].replace('DJI ','')} · ${PAPPS[k.papp]}`;$('mLid').hidden=!k.lid;if(!k.lid&&mode==='lidar')mode='auto';
   $('rtTitle').textContent=`${MAPPS[k.mapp].replace('DJI ','')} settings`;$('route').previousElementSibling.textContent=`${MAPPS[k.mapp].replace('DJI ','')} route distance (ft)`;
   {const a=MAPPS[k.mapp].replace('DJI ',''),pr=k.papp==='propeller';$('surfLbl').textContent=`${pr?'Propeller s':'S'}urface imported in ${a}`;$('tfOnOpt').textContent=`On: ${['fh2','pilot2'].includes(k.mapp)?'AGL':'terrain follow'} with ${a}'s built-in elevation`}
@@ -928,6 +932,8 @@ $('getMetar').onclick=async()=>{const b=$('getMetar'),st=$('stn').value;b.disabl
   {const k=read();setVals({...D,day:today(),time:nowT(),drone:k.drone,pay:k.pay,lens:k.lens,mapp:k.mapp,papp:k.papp,shot:k.shot??'',batt:(DRONES[k.drone]||DRONES.m400).batt})}mode='auto';tgt=null;
   cb.classList.remove('arm');cb.textContent='Cleared. Defaults loaded, time set to now';render();window.scrollTo({top:0,behavior:'smooth'});
   setTimeout(()=>cb.textContent='Clear all and start a new flight',2500)}}
+if(!Object.keys(saved).length)$('kitCard').open=true; // fresh install: ask for equipment first
+$('pKitBtn').onclick=()=>{$('vField').click();$('kitCard').open=true;setTimeout(()=>$('kitCard').scrollIntoView({behavior:'smooth',block:'start'}),50)};
 $('drone').addEventListener('change',()=>{$('batt').value=(DRONES[$('drone').value]||DRONES.m400).batt;render()});
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};

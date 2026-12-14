@@ -17,7 +17,7 @@ const out=await p.evaluate(N=>{const {plan,mk,rows,DRONES}=window.__fsp;
    for(let i=0;i<N;i++){const terrain=pick(TER),[day,time]=pick(WHEN),[wind,gust]=pick(WIND),rl=pick(REL[terrain]);
     const ov={...kit,mapp,papp,batt:DRONES[kit.drone].batt,terrain,acres:pick([3,25,150,600]),clen:pick([800,8000]),cwid:pick([40,300]),relief:rl,relief2:rl,day,time,wind,gust,wdir:pick(['','N','W']),
       sky:pick(['clear','partly','over','heavy','smoke']),temp:pick([-10,10,20,35,60,100,110]),tier:pick(['prod','max']),veg:pick(['bare','light','heavy']),res:pick(['6k','12k']),
-      wet:rnd()<0.1,frost:rnd()<0.1,snow:rnd()<0.04,precip:rnd()<0.04,isoCap:pick(['400','800','1600']),tsto:pick([0,20])};ov.hAbove=ov.tier==='max'?150:200;
+      wet:rnd()<0.1,frost:rnd()<0.1,snow:rnd()<0.04,precip:rnd()<0.04,isoCap:pick(['400','800','1600']),tsto:pick([0,20]),ovP:pick(['70','75','80']),ovL:pick(['50','60','70']),minT:pick([8,10,12,15])};ov.hAbove=ov.tier==='max'?150:200;
     for(const md of ['photo','lidar']){const I=mk(ov),K=I.kit,q=plan(I,md),x=`${K.name} ${mapp}/${papp} ${md} ${terrain} ${ov.day} ${ov.time} ${ov.sky} wind ${wind}/${gust} ${ov.temp}F`;
      fail('Photo-only kits never plan lidar',K.lid||!q.lid,x);
      fail("Too windy for this drone (its own stop limits) is always Do not fly",!(q.wm>K.W.stop+0.5||q.gw>K.W.gstop+0.5)||q.stop,x+` → ${q.wm.toFixed(1)}/${q.gw.toFixed(1)} vs ${K.W.stop}/${K.W.gstop}`);
@@ -33,10 +33,12 @@ const out=await p.evaluate(N=>{const {plan,mk,rows,DRONES}=window.__fsp;
      fail('Every battery leg reaches the minimum flight time (or says why not)',q.leg>=I.minT-0.05||q.short||q.w.some(w=>w[0]==='r'||/short|minimum/i.test(w[1])),x+` → ${q.sets} legs of ${q.leg.toFixed(1)} min`);
      if(!q.lid){const shot=I.shot>0?I.shot:K.cam.shot;
       fail('Photo overlap stays between 70/70 and 85/85',q.side>=70&&q.fwd>=70&&q.side<=85&&q.fwd<=85,x);
+      fail('Photo overlap never below the starting overlap you chose',q.fwd>=+ov.ovP,x+` → ${q.fwd} vs ${ov.ovP}`);
       fail("Photo speed never beats the camera's fastest photo interval",q.v*1.4667<=q.r.al/shot+0.06,x+` → ${q.v} mph, ${q.r.al.toFixed(1)} ft per ${shot} s`);
       fail('Photo blur stays at or under the limit',q.blur<=q.blurLim+0.02||q.v<=6,x+` → ${q.blur.toFixed(2)} px`);
       fail('Shutter 1/800 to 1/2000 (mechanical max on every listed camera)',q.sh>=800&&q.sh<=2000,x)}
      else{fail('Lidar overlap is 50% side (or more), 80% forward',q.side>=50&&q.fwd===80,x);
+      fail('Lidar side overlap never below the one you chose',q.side>=+ov.ovL,x+` → ${q.side} vs ${ov.ovL}`);
       fail("Lidar stays within the payload's height limit",q.hFloor<=K.lid.maxFt+0.5,x+` → ${Math.round(q.hFloor)} ft`);
       fail('Lidar point density meets the minimum',q.dens>=I.target-0.01||q.w.some(w=>w[0]==='r'),x)}
      if(papp!=='propeller')fail('Ground control: at least 5 points outside Propeller',q.aps>=5,x+` → ${q.aps}`);
