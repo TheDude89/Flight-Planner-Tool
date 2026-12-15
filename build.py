@@ -55,4 +55,6 @@ if gen:
     m['description']='Drone mapping settings and go/no-go: height, speed, overlap, camera, wind and weather for DJI survey drones.'
     (outdir/'manifest.webmanifest').write_text(json.dumps(m,indent=2)+'\n')
     shutil.copytree('icons',outdir/'icons',dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.py','source','store'))
+    (outdir/'data').mkdir(exist_ok=True)
+    for f in ('us-towns.txt','LICENSE-us-towns.txt'):shutil.copy(pathlib.Path('data')/f,outdir/'data'/f)
 print('built',ver)

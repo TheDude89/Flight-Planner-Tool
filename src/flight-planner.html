@@ -267,6 +267,12 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 #acct .or{text-align:center;color:var(--mut);font-size:13px}
 #acct .msg{font-size:14px;min-height:1.2em}#acct .msg.bad{color:#c0261c}
 #acct #acctOut{display:flex;flex-direction:column;gap:10px}#acct [hidden]{display:none!important}
+#pFind,#xyIn{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;min-height:42px}
+.combo{position:relative}
+#pList{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:340px;overflow:auto}
+#pList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;min-height:44px;box-sizing:border-box;border-radius:7px;cursor:pointer;font-size:15px}
+#pList li[aria-selected=true]{background:var(--zone)}#pList li small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+#pList li.msg{cursor:default;color:var(--mut);font-size:13.5px}
 </style>
 
 <header class="pad"><div class="in">
@@ -418,7 +424,8 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <div class="card">
       <h2><i>1</i>Where and how long</h2>
       <div class="grp">
-        <div class="full mrow"><div><label for="pArea">Place</label><select id="pArea"></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
+        <div class="full combo"><label for="pFind">Find a town</label><input id="pFind" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pList" autocomplete="off" spellcheck="false" placeholder="Type a town, like Nampa or Greeley, CO"><ul id="pList" role="listbox" aria-label="Towns" hidden></ul></div>
+        <div class="full mrow"><div><label for="pArea">Saved places</label><select id="pArea"></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
         <div class="full mrow" id="xyRow" hidden><div><label for="xyIn">Coordinates (lat, lon)</label><input id="xyIn" inputmode="decimal" placeholder="43.54, -116.56"></div><button type="button" id="xyAdd" class="mbtn">Add place</button></div>
         <div class="full hint"><button class="lnk" id="pRemove" type="button">Remove this place</button></div>
         <div class="full hint" id="pStat" aria-live="polite"></div>
@@ -1070,7 +1077,8 @@ let pre={...PD};try{pre={...PD,...JSON.parse(localStorage.getItem('fspPre')||'{}
 let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
 let view='pre'; // the app always opens on Pre-flight
 let selDay=null,busy=false;
-const fillAreas=k=>{$('pArea').innerHTML=Object.entries(PLACES).map(([k,p])=>`<option value="${k}">${p.name.replace(/</g,'')}</option>`).join('')+'<option value="__gps">+ Add my current location</option><option value="__xy">+ Add a place by coordinates</option>';if(!Object.keys(PLACES).length)$('pArea').insertAdjacentHTML('afterbegin','<option value="" disabled>Add a place to start</option>');$('pArea').value=PLACES[k]?k:Object.keys(PLACES)[0]||'';$('pRemove').hidden=!PLACES[$('pArea').value]};
+const byUse=()=>Object.entries(PLACES).map((e,i)=>[e,i]).sort((a,b)=>((b[0][1].uses||0)-(a[0][1].uses||0))||((b[0][1].last||0)-(a[0][1].last||0))||(a[1]-b[1])).map(x=>x[0]);
+const fillAreas=k=>{$('pArea').innerHTML=byUse().map(([k,p])=>`<option value="${k}">${p.name.replace(/</g,'')}</option>`).join('')+'<option value="__gps">+ Add my current location</option><option value="__xy">+ Add a place by coordinates</option>';if(!Object.keys(PLACES).length)$('pArea').insertAdjacentHTML('afterbegin','<option value="" disabled>None yet: find a town above</option>');$('pArea').value=PLACES[k]?k:(byUse()[0]||[''])[0];$('pRemove').hidden=!PLACES[$('pArea').value]};
 fillAreas(pre.area);$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
 const gnd=()=>(document.querySelector('input[name=pGround]:checked')||{}).value||'dry';
 document.querySelectorAll('input[name=pGround]').forEach(r=>r.checked=r.value===(['dry','frost','wet','snow'].includes(pre.ground)?pre.ground:'dry'));
@@ -1152,7 +1160,7 @@ function render2(){
   if(!busy){const st=$('pStat');if(!fc)st.textContent='Tap Get forecast for the hour-by-hour outlook.';else{const age=(Date.now()-fc.at)/6e4;
     st.textContent=`${PLACES[fc.area]?PLACES[fc.area].name:''} forecast from the National Weather Service, downloaded ${clk(new Date(fc.at))}${age>=60?` (${age<1440?Math.round(age/60)+' hr':Math.round(age/1440)+' day'} ago, tap Get forecast to refresh)`:''}.${fc.area!==$('pArea').value?` Tap Get forecast for ${nm}.`:''}`}}
   const D=days(md);
-  if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML=!Object.keys(PLACES).length?'<b class="big">Add your first place</b><p>Pick "+ Add my current location" in the Place list on site, or add a place by coordinates (copy them from Google Maps). The forecast and nearest airports come from the National Weather Service (US only).</p>':'<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
+  if(!D.length){$('pOut').innerHTML='<p class="hint">No forecast loaded yet.</p>';$('pVer').className='pv';$('pVer').innerHTML=!Object.keys(PLACES).length?'<b class="big">Add your first place</b><p>Type a town in "Find a town" above. On site, you can also pick "+ Add my current location" in Saved places. The forecast and nearest airports come from the National Weather Service (US only).</p>':'<b class="big">No forecast yet</b><p>Pick the area nearest the job and tap Get forecast. Needs a connection; the Claude link can\'t reach the weather service, so use the installed app or the website.</p>';$('pTbl').innerHTML='';$('pDayT').textContent='Hour by hour';return}
   const gr=gnd(),Dd=gr==='dry'?null:days(md,'dry');
   const res=D.map((d,i)=>({...d,P:dayPlan(d,j,md),tr:trend(d),Pd:Dd&&Dd[i]&&Dd[i].k===d.k?dayPlan(Dd[i],j,md,'dry'):null}));
   const ifl={snow:'If the snow clears',wet:'If it dries',frost:'Without frost'}[gr]||'',ifc=d=>d.Pd?(d.Pd.best?`${G7[d.Pd.best.fg]} · take off ${srng(d.Pd.rng)}`:'still no-go from the weather'):'';
@@ -1190,22 +1198,63 @@ async function getFc(){if(busy||!PLACES[$('pArea').value])return;const key=$('pA
   finally{busy=false;b.disabled=false;b.textContent='Get forecast'}}
 
 // add a place: phone GPS or typed coordinates; the weather service names it and lists the nearest airports
-async function addPlace(la,lo){const st=$('pStat');st.textContent='Looking up that place…';
+async function addPlace(la,lo,given){const st=$('pStat');st.textContent='Looking up that place…';
   if(!(la>=17&&la<=72&&lo>=-180&&lo<=-64)){st.textContent='That looks outside the US. The forecast and airport reports come from the National Weather Service, which covers the US only.';return false}
   let name=`${la.toFixed(3)}, ${lo.toFixed(3)}`,stns=[];
   try{const pt=await jget(`https://api.weather.gov/points/${la.toFixed(4)},${lo.toFixed(4)}`),pp=pt&&pt.properties||{},rl=pp.relativeLocation&&pp.relativeLocation.properties;
-    if(rl&&rl.city)name=`${rl.city}, ${rl.state}`;
+    if(given)name=given;else if(rl&&rl.city)name=`${rl.city}, ${rl.state}`;
     if(pp.observationStations){const sj=await jget(pp.observationStations);stns=((sj&&sj.features)||[]).map(f=>f.properties||{}).filter(x=>/^[KP][A-Z0-9]{3}$/.test(x.stationIdentifier||'')).slice(0,3).map(x=>[x.stationIdentifier,`${x.stationIdentifier} ${String(x.name||'').replace(/\s*(Municipal |Regional |International )?Airport.*$/i,'').slice(0,28)}`])}
     st.textContent=`Added ${name}${stns.length?`; nearest airports ${stns.map(x=>x[0]).join(', ')}`:''}.`}
-  catch(e){st.textContent=`Added ${name}. Couldn't reach the weather service to name it or find airports; they'll fill in when you're back online.`}
-  const k='p'+Date.now();PLACES[k]={name,lat:la,lon:lo,stns};savePlaces();fillAreas(k);setPlace(k);savePre();selDay=null;render2();render();getFc();return true}
+  catch(e){if(given)name=given;st.textContent=`Added ${name}. Couldn't reach the weather service to name it or find airports; they'll fill in when you're back online.`}
+  const k='p'+Date.now();PLACES[k]={name,lat:la,lon:lo,stns,uses:1,last:Date.now()};savePlaces();fillAreas(k);setPlace(k);savePre();selDay=null;render2();render();getFc();return true}
 let lastArea=$('pArea').value;
+
+// ---- Find a town: offline list of about 30,000 US towns (data/us-towns.txt, loaded the first time someone types) ----
+{const STN='AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|PR Puerto Rico|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming';
+ const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\bst\b/g,'saint').replace(/\bmt\b/g,'mount').replace(/\bft\b/g,'fort').trim();
+ const ST={};STN.split('|').forEach(x=>{const c=x.slice(0,2);ST[c.toLowerCase()]=c;ST[norm(x.slice(3))]=c});
+ let TOWNS=null,townsP=null,hits=[],act=-1;
+ // ranking point: the current place, or before any place is saved, a rough spot for the phone's time zone
+ const TZ={'America/New_York':[40.7,-77],'America/Detroit':[42.5,-84.5],'America/Indiana':[39.8,-86.2],'America/Kentucky':[38,-85.7],'America/Chicago':[38.5,-92],'America/Menominee':[45,-88],'America/North_Dakota':[47,-101],
+  'America/Denver':[40.5,-106],'America/Boise':[43.6,-116.2],'America/Phoenix':[33.5,-112],'America/Los_Angeles':[37.5,-120.5],'America/Anchorage':[61.2,-149.9],'America/Juneau':[58.3,-134.4],'Pacific/Honolulu':[21.3,-157.9],'America/Puerto_Rico':[18.4,-66.1]};
+ const refPt=()=>{if(placeKey)return [LAT,LON];let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}const k=Object.keys(TZ).find(x=>z===x||z.startsWith(x+'/'));return k?TZ[k]:[LAT,LON]};
+ const loadTowns=()=>townsP||(townsP=(async()=>{for(const u of ['data/us-towns.txt','../data/us-towns.txt']){try{const r=await fetch(u);if(!r.ok)continue;const t=await r.text();if(!/^[A-Z]{2}=/.test(t))continue;
+    TOWNS=[];t.split('|').forEach(g=>{const s=g.slice(0,2);g.slice(3).split(';').forEach(e=>{let [n,a,b]=e.split(',');const big=n.endsWith('*');if(big)n=n.slice(0,-1);const k=norm(n);TOWNS.push({n,s,big,la:a/100,lo:b/100,k,k2:k.replace(/ /g,'')})})});return TOWNS}catch(e){}}
+   townsP=null;throw new Error('none')})());
+ // "nampa", "nampa id", "nampa, idaho", "greeley co", "new york ny"
+ function parse(q){const p=q.split(',');let city=norm(p[0]),st=p.length>1?ST[norm(p.slice(1).join(' '))]||null:null;
+  if(!st){const w=city.split(' ');for(const n of [2,1])if(w.length>n){const c=ST[w.slice(-n).join(' ')];if(c){st=c;city=w.slice(0,-n).join(' ');break}}}
+  return {city,st}}
+ function search(q){const {city,st}=parse(q);if(!city)return [];const c2=city.replace(/ /g,''),out=[];
+  const saved=byUse().filter(([,p])=>norm(p.name).includes(city)).slice(0,3).map(([k,p])=>({saved:k,n:p.name}));
+  const [rla,rlo]=refPt();if(TOWNS)for(const t of TOWNS){if(st&&t.s!==st)continue;const ex=t.k===city,pre=ex||t.k.startsWith(city)||t.k2.startsWith(c2);if(!pre&&!t.k.includes(' '+city))continue;
+   if(saved.some(x=>norm(x.n)===norm(t.n+' '+t.s)||norm(x.n)===t.k))continue;out.push({t,r:kmBetween(rla,rlo,t.la,t.lo)*(ex?0.5:1)/(t.big?8:1)+(pre?0:400)})}
+  out.sort((a,b)=>a.r-b.r);return [...saved,...out.slice(0,8-saved.length).map(x=>x.t)]}
+ const inp=$('pFind'),ul=$('pList'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');act=-1};
+ function draw(msg){if(msg){ul.innerHTML=`<li class="msg" role="option" aria-disabled="true">${esc(msg)}</li>`}
+  else ul.innerHTML=hits.map((h,i)=>`<li id="pOpt${i}" role="option" aria-selected="${i===act}" data-i="${i}"><span>${esc(h.saved?h.n:h.n+', '+h.s)}</span><small>${h.saved?'Saved':placeKey?Math.round(kmBetween(LAT,LON,h.la,h.lo)*0.6214).toLocaleString()+' mi away':''}</small></li>`).join('');
+  ul.hidden=false;inp.setAttribute('aria-expanded','true');if(act>=0)inp.setAttribute('aria-activedescendant','pOpt'+act);else inp.removeAttribute('aria-activedescendant')}
+ async function update(){const q=inp.value.trim();act=-1;if(q.length<2){close();return}
+  if(!TOWNS){hits=search(q);draw(hits.length?null:'Loading the town list…');try{await loadTowns()}catch(e){if(inp.value.trim()===q){hits=search(q);if(hits.length)draw();else draw('The town list isn\'t available here. Use "Add my current location" or coordinates in Saved places.')}return}
+   if(inp.value.trim()!==q)return}
+  hits=search(q);if(hits.length)draw();else draw(`No US town matches "${q}". Check the spelling, or add the state like "${q}, ID".`)}
+ async function pick(i){const h=hits[i];if(!h)return;close();inp.value='';inp.blur();
+  if(h.saved){$('pArea').value=h.saved;$('pArea').dispatchEvent(new Event('input',{bubbles:true}));return}
+  const nm=`${h.n}, ${h.s}`,near=Object.entries(PLACES).find(([,p])=>norm(p.name)===norm(nm)||kmBetween(p.lat,p.lon,h.la,h.lo)<1.5);
+  if(near){$('pArea').value=near[0];$('pArea').dispatchEvent(new Event('input',{bubbles:true}));return}
+  $('xyRow').hidden=true;if(await addPlace(h.la,h.lo,nm))lastArea=$('pArea').value}
+ inp.addEventListener('input',update);inp.addEventListener('focus',()=>{loadTowns().catch(()=>{});if(inp.value.trim().length>=2)update()});
+ inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(ul.hidden||!hits.length)return;e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;draw();const li=$('pOpt'+act);li&&li.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){if(!ul.hidden&&hits.length){e.preventDefault();pick(act>=0?act:0)}}else if(e.key==='Escape'){close()}});
+ ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+ inp.addEventListener('blur',()=>setTimeout(close,120));}
 $('pArea').addEventListener('input',e=>{const v=$('pArea').value;$('xyRow').hidden=v!=='__xy';
   if(v==='__xy'){$('pRemove').hidden=true;$('xyIn').focus();e.stopImmediatePropagation();return}
   if(v==='__gps'){e.stopImmediatePropagation();$('pArea').value=lastArea;$('pStat').textContent='Getting your location…';
     if(!navigator.geolocation){$('pStat').textContent='This device can\'t share its location. Add the place by coordinates instead.';return}
     navigator.geolocation.getCurrentPosition(g=>addPlace(g.coords.latitude,g.coords.longitude),()=>{$('pStat').textContent='Location not shared. Allow location for this app, or add the place by coordinates.'},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});return}
-  lastArea=v;$('pRemove').hidden=false;setPlace(v);render()});
+  lastArea=v;$('pRemove').hidden=false;if(PLACES[v]){PLACES[v].uses=(PLACES[v].uses||0)+1;PLACES[v].last=Date.now();savePlaces();fillAreas(v)}setPlace(v);render()});
 $('xyAdd').onclick=async()=>{const m=$('xyIn').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m){$('pStat').textContent='Enter latitude and longitude like 43.54, -116.56 (copy them from Google Maps).';return}
   if(await addPlace(+m[1],+m[2])){$('xyRow').hidden=true;$('xyIn').value=''}};
 $('pRemove').onclick=()=>{const k=$('pArea').value;if(!PLACES[k])return;const n=PLACES[k].name;delete PLACES[k];savePlaces();const nk=Object.keys(PLACES)[0];fillAreas(nk);lastArea=$('pArea').value;if(nk){setPlace(nk)}else setPlace(null);
