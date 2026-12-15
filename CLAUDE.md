@@ -17,6 +17,11 @@ Owner: Colten Wilson, Nampa Paving & Asphalt (NPA). Crew flies a DJI Matrice 400
 - `tests/`: Playwright scripts (`require('playwright')`), run from any folder.
 - Live site: https://thedude89.github.io/Flight-Planner-Tool/ (path is case-sensitive).
 
+## Roadmap (Colten, Dec 15)
+- Phase 1 part 1: the planner (field tab), live. Phase 1 part 2: Pre-flight tab, rollout Tue Dec 15 on Colten's go.
+- Phase 2: field polish from crew use of Phase 1 (fix what the crew runs into over the following weeks).
+- Phase 3: app stores (branch `claude/generalize-profiles`: equipment profiles, generic edition, accounts, new icon). Not before Phase 2.
+
 ## Standards the planner encodes (confirmed with Propeller unless noted)
 - Minimum 12 min flight time per battery leg (PPK needs 10). A minimum, not a target. Short flights: widen margin (25 to 100 ft), then step overlap, then cross-hatch, then slow down. Default margin 5 ft.
 - Photo overlap 75/75 square default; steps 80/80, 85/85; never under 70/70. Lidar 50% side, 80% forward, Linear scan; heavy brush about 15 mph.
