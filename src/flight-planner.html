@@ -267,7 +267,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 #acct .or{text-align:center;color:var(--mut);font-size:13px}
 #acct .msg{font-size:14px;min-height:1.2em}#acct .msg.bad{color:#c0261c}
 #acct #acctOut{display:flex;flex-direction:column;gap:10px}#acct [hidden]{display:none!important}
-#pFind,#xyIn{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;min-height:42px}
+#pFind{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px;min-height:42px}
 .combo{position:relative}
 #pList{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:340px;overflow:auto}
 #pList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;min-height:44px;box-sizing:border-box;border-radius:7px;cursor:pointer;font-size:15px}
@@ -426,7 +426,6 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <div class="grp">
         <div class="full combo"><label for="pFind">Find a town</label><input id="pFind" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pList" autocomplete="off" spellcheck="false" placeholder="Type a town, like Nampa or Greeley, CO"><ul id="pList" role="listbox" aria-label="Towns" hidden></ul></div>
         <div class="full mrow"><div><label for="pArea">Saved places</label><select id="pArea"></select></div><button type="button" id="pGet" class="mbtn">Get forecast</button></div>
-        <div class="full mrow" id="xyRow" hidden><div><label for="xyIn">Coordinates (lat, lon)</label><input id="xyIn" inputmode="decimal" placeholder="43.54, -116.56"></div><button type="button" id="xyAdd" class="mbtn">Add place</button></div>
         <div class="full hint"><button class="lnk" id="pRemove" type="button">Remove this place</button></div>
         <div class="full hint" id="pStat" aria-live="polite"></div>
         <div><label for="pNeed">Time in the air (hr)</label><input type="number" id="pNeed" min="0.5" step="0.5" placeholder="from job"></div>
@@ -490,7 +489,7 @@ const MAPPS={fh2:'DJI FlightHub 2',pilot2:'DJI Pilot 2',dd:'DroneDeploy',pix4d:'
 const PAPPS={propeller:'Propeller',dd:'DroneDeploy',pix4d:'Pix4D',other:'Other'};
 
 // Company preset: the starter list of places and airports a fresh install gets. NPA's Treasure Valley list here;
-// an app-store build ships this empty and the user adds places with GPS or coordinates.
+// an app-store build ships this empty and the user adds places from Find a town or GPS.
 // Edition: 'npa' (NPA's copy: Treasure Valley places, M400 + L3, FlightHub 2, Propeller) or 'generic' (app-store
 // copy: no places, equipment asked on first run). build.py --generic swaps the default below; ?edition=generic tests it.
 const EDITION=(/[?&]edition=generic\b/.test(location.search)?'generic':null)||'npa';
@@ -665,7 +664,7 @@ function plan(I,md){
     if(m.vis!=null&&m.vis<3)add('a',`Visibility ${m.vis} SM at the airport, under the Part 107 minimum of 3 statute miles. Fog and haze can be patchy: check on site before takeoff, and wait if you can't see 3 miles where you fly.`,1);
     if(m.ceil!=null&&m.ceil<hRef+700)add('a',`Cloud ceiling ${n0(m.ceil)} ft at the airport${m.ceil<hRef+500?', lower than this flight allows':''}. Part 107 needs 500 ft below the clouds, so a ${n0(hRef)} ft flight needs a ceiling of at least ${n0(hRef+500)} ft. Clouds on site can differ from the airport: check them before takeoff${m.ceil<hRef+500?`, and if they're this low on site, wait for them to lift${m.ceil-500>=100?` or fly no higher than ${n0(Math.floor((m.ceil-500)/10)*10)} ft`:''}`:''}.`,1);
     if(m.wx.length)w.push(['',`METAR weather: ${m.wx.join(' ')}.`])}
-  if(!placeKey)add('a','No place set, so sun times and light are rough. Add your place on the Pre-flight tab (phone location or coordinates).',1);
+  if(!placeKey)add('a','No place set, so sun times and light are rough. Add your place on the Pre-flight tab (find your town, or use the phone location).',1);
   if(I.precip)add('r',I.kit.lid?'Rain, snow or fog falling: the laser is absorbed by water and photos lose contrast. Wait it out.':'Rain, snow or fog falling: photos lose contrast and water spots the lens. Wait it out.',1,true);
   if(I.snow)add('r',lid?'Snow on the ground: lidar measures the snow, not the dirt.':'Snow on the ground: almost no texture to match, and it hides the real surface.',1,true);
   if(I.frost)add('a','Frost: Fair at best until it burns off. It changes the surface and glares in photos.',1.15);
@@ -1078,7 +1077,7 @@ let fc=null;try{fc=JSON.parse(localStorage.getItem('fspFc')||'null')}catch(e){}
 let view='pre'; // the app always opens on Pre-flight
 let selDay=null,busy=false;
 const byUse=()=>Object.entries(PLACES).map((e,i)=>[e,i]).sort((a,b)=>((b[0][1].uses||0)-(a[0][1].uses||0))||((b[0][1].last||0)-(a[0][1].last||0))||(a[1]-b[1])).map(x=>x[0]);
-const fillAreas=k=>{$('pArea').innerHTML=byUse().map(([k,p])=>`<option value="${k}">${p.name.replace(/</g,'')}</option>`).join('')+'<option value="__gps">+ Add my current location</option><option value="__xy">+ Add a place by coordinates</option>';if(!Object.keys(PLACES).length)$('pArea').insertAdjacentHTML('afterbegin','<option value="" disabled>None yet: find a town above</option>');$('pArea').value=PLACES[k]?k:(byUse()[0]||[''])[0];$('pRemove').hidden=!PLACES[$('pArea').value]};
+const fillAreas=k=>{$('pArea').innerHTML=byUse().map(([k,p])=>`<option value="${k}">${p.name.replace(/</g,'')}</option>`).join('')+'<option value="__gps">+ Add my current location</option>';if(!Object.keys(PLACES).length)$('pArea').insertAdjacentHTML('afterbegin','<option value="" disabled>None yet: find a town above</option>');$('pArea').value=PLACES[k]?k:(byUse()[0]||[''])[0];$('pRemove').hidden=!PLACES[$('pArea').value]};
 fillAreas(pre.area);$('pNeed').value=pre.need;$('pSetup').value=pre.setup;$('pMd').value=['auto','photo','lidar'].includes(pre.md)?pre.md:'auto';
 const gnd=()=>(document.querySelector('input[name=pGround]:checked')||{}).value||'dry';
 document.querySelectorAll('input[name=pGround]').forEach(r=>r.checked=r.value===(['dry','frost','wet','snow'].includes(pre.ground)?pre.ground:'dry'));
@@ -1197,7 +1196,7 @@ async function getFc(){if(busy||!PLACES[$('pArea').value])return;const key=$('pA
   catch(e){busy=false;render2();$('pStat').textContent=`Couldn't get the ${nm} forecast${/claude/.test(location.hostname)?' here (the Claude link blocks outside connections; use the installed app)':' (no signal, or the weather service didn\'t answer)'}.${fc?' Showing the last one downloaded.':''}`}
   finally{busy=false;b.disabled=false;b.textContent='Get forecast'}}
 
-// add a place: phone GPS or typed coordinates; the weather service names it and lists the nearest airports
+// add a place: Find a town or phone GPS; the weather service names it and lists the nearest airports
 async function addPlace(la,lo,given){const st=$('pStat');st.textContent='Looking up that place…';
   if(!(la>=17&&la<=72&&lo>=-180&&lo<=-64)){st.textContent='That looks outside the US. The forecast and airport reports come from the National Weather Service, which covers the US only.';return false}
   let name=`${la.toFixed(3)}, ${lo.toFixed(3)}`,stns=[];
@@ -1236,27 +1235,24 @@ let lastArea=$('pArea').value;
   else ul.innerHTML=hits.map((h,i)=>`<li id="pOpt${i}" role="option" aria-selected="${i===act}" data-i="${i}"><span>${esc(h.saved?h.n:h.n+', '+h.s)}</span><small>${h.saved?'Saved':placeKey?Math.round(kmBetween(LAT,LON,h.la,h.lo)*0.6214).toLocaleString()+' mi away':''}</small></li>`).join('');
   ul.hidden=false;inp.setAttribute('aria-expanded','true');if(act>=0)inp.setAttribute('aria-activedescendant','pOpt'+act);else inp.removeAttribute('aria-activedescendant')}
  async function update(){const q=inp.value.trim();act=-1;if(q.length<2){close();return}
-  if(!TOWNS){hits=search(q);draw(hits.length?null:'Loading the town list…');try{await loadTowns()}catch(e){if(inp.value.trim()===q){hits=search(q);if(hits.length)draw();else draw('The town list isn\'t available here. Use "Add my current location" or coordinates in Saved places.')}return}
+  if(!TOWNS){hits=search(q);draw(hits.length?null:'Loading the town list…');try{await loadTowns()}catch(e){if(inp.value.trim()===q){hits=search(q);if(hits.length)draw();else draw('The town list isn\'t available here. Use "+ Add my current location" in Saved places.')}return}
    if(inp.value.trim()!==q)return}
   hits=search(q);if(hits.length)draw();else draw(`No US town matches "${q}". Check the spelling, or add the state like "${q}, ID".`)}
  async function pick(i){const h=hits[i];if(!h)return;close();inp.value='';inp.blur();
   if(h.saved){$('pArea').value=h.saved;$('pArea').dispatchEvent(new Event('input',{bubbles:true}));return}
   const nm=`${h.n}, ${h.s}`,near=Object.entries(PLACES).find(([,p])=>norm(p.name)===norm(nm)||kmBetween(p.lat,p.lon,h.la,h.lo)<1.5);
   if(near){$('pArea').value=near[0];$('pArea').dispatchEvent(new Event('input',{bubbles:true}));return}
-  $('xyRow').hidden=true;if(await addPlace(h.la,h.lo,nm))lastArea=$('pArea').value}
+  if(await addPlace(h.la,h.lo,nm))lastArea=$('pArea').value}
  inp.addEventListener('input',update);inp.addEventListener('focus',()=>{loadTowns().catch(()=>{});if(inp.value.trim().length>=2)update()});
  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(ul.hidden||!hits.length)return;e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;draw();const li=$('pOpt'+act);li&&li.scrollIntoView({block:'nearest'})}
   else if(e.key==='Enter'){if(!ul.hidden&&hits.length){e.preventDefault();pick(act>=0?act:0)}}else if(e.key==='Escape'){close()}});
  ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
  inp.addEventListener('blur',()=>setTimeout(close,120));}
-$('pArea').addEventListener('input',e=>{const v=$('pArea').value;$('xyRow').hidden=v!=='__xy';
-  if(v==='__xy'){$('pRemove').hidden=true;$('xyIn').focus();e.stopImmediatePropagation();return}
+$('pArea').addEventListener('input',e=>{const v=$('pArea').value;
   if(v==='__gps'){e.stopImmediatePropagation();$('pArea').value=lastArea;$('pStat').textContent='Getting your location…';
-    if(!navigator.geolocation){$('pStat').textContent='This device can\'t share its location. Add the place by coordinates instead.';return}
-    navigator.geolocation.getCurrentPosition(g=>addPlace(g.coords.latitude,g.coords.longitude),()=>{$('pStat').textContent='Location not shared. Allow location for this app, or add the place by coordinates.'},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});return}
+    if(!navigator.geolocation){$('pStat').textContent='This device can\'t share its location. Find your town above instead.';return}
+    navigator.geolocation.getCurrentPosition(g=>addPlace(g.coords.latitude,g.coords.longitude),()=>{$('pStat').textContent='Location not shared. Allow location for this app, or find your town above.'},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});return}
   lastArea=v;$('pRemove').hidden=false;if(PLACES[v]){PLACES[v].uses=(PLACES[v].uses||0)+1;PLACES[v].last=Date.now();savePlaces();fillAreas(v)}setPlace(v);render()});
-$('xyAdd').onclick=async()=>{const m=$('xyIn').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m){$('pStat').textContent='Enter latitude and longitude like 43.54, -116.56 (copy them from Google Maps).';return}
-  if(await addPlace(+m[1],+m[2])){$('xyRow').hidden=true;$('xyIn').value=''}};
 $('pRemove').onclick=()=>{const k=$('pArea').value;if(!PLACES[k])return;const n=PLACES[k].name;delete PLACES[k];savePlaces();const nk=Object.keys(PLACES)[0];fillAreas(nk);lastArea=$('pArea').value;if(nk){setPlace(nk)}else setPlace(null);
   $('pStat').textContent=`Removed ${n}.`;savePre();selDay=null;render2();render();if(nk)getFc()};
 const stale=()=>!fc||fc.area!==$('pArea').value||Date.now()-fc.at>60*6e4;
