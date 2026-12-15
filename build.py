@@ -54,5 +54,5 @@ if gen:
     m=json.loads(pathlib.Path('manifest.webmanifest').read_text())
     m['description']='Drone mapping settings and go/no-go: height, speed, overlap, camera, wind and weather for DJI survey drones.'
     (outdir/'manifest.webmanifest').write_text(json.dumps(m,indent=2)+'\n')
-    shutil.copytree('icons',outdir/'icons',dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.py'))
+    shutil.copytree('icons',outdir/'icons',dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.py','source','store'))
 print('built',ver)
