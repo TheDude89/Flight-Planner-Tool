@@ -8,6 +8,13 @@ if gen:
     a="||'npa';"
     assert src.count(a)==1,'edition switch not found'
     src=src.replace(a,"||'generic';")
+    # accounts: supabase.json holds {"url": "https://<project>.supabase.co", "key": "<anon public key>"} (public by design)
+    cfg=pathlib.Path('supabase.json')
+    if cfg.exists():
+        c=json.loads(cfg.read_text());a2="window.__SB||{url:'',key:''}"
+        assert src.count(a2)==1,'account config not found'
+        src=src.replace(a2,'window.__SB||'+json.dumps({'url':c['url'],'key':c['key']}))
+    else: print('note: no supabase.json, so the app-store copy has no sign-in')
 outdir=pathlib.Path('app' if gen else '.')
 outdir.mkdir(exist_ok=True)
 ver=time.strftime('%Y%m%d-%H%M%S')

@@ -255,12 +255,36 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .ht tr.inw{background:var(--zone)}.ht tr.inw td,.ht tr:hover td{background:transparent}.ht td.why{grid-row:2}.ht td.cl{grid-column:2}.ht td.tm{grid-row:1/3;align-self:start;font-weight:600}}
 .pleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:8px}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.acct-b{font:600 14px 'Space Grotesk',sans-serif;background:#fff;color:#1240e0;border:0;border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px 24px}
+#acct[hidden]{display:none}
+#acct .box{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#acct h2{font:600 22px 'Space Grotesk',sans-serif;margin:8px 0 0}
+#acct input{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px}
+#acct button{font:600 15px 'Space Grotesk',sans-serif;border-radius:8px;padding:11px 14px;min-height:46px;cursor:pointer;border:1px solid var(--line);background:var(--zone);color:var(--ink)}
+#acct button.pri{background:#1240e0;color:#fff;border-color:#1240e0}
+#acct .lnk{background:none;border:0;color:var(--co);min-height:0;padding:4px 0;font:500 14px Inter,sans-serif;text-align:left}
+#acct .or{text-align:center;color:var(--mut);font-size:13px}
+#acct .msg{font-size:14px;min-height:1.2em}#acct .msg.bad{color:#c0261c}
+#acct #acctOut{display:flex;flex-direction:column;gap:10px}#acct [hidden]{display:none!important}
 </style>
 
 <header class="pad"><div class="in">
   <div><h1>Flight Settings Planner</h1><p id="hdrSub">Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
-  <div class="hdr-r"><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
+  <div class="hdr-r"><button id="acctBtn" class="acct-b" hidden>Account</button><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
 </div></header>
+<div id="acct" hidden role="dialog" aria-modal="true" aria-labelledby="acctH"><div class="box">
+  <h2 id="acctH">Sign in</h2><p class="hint" id="acctSub" style="font-size:14px;margin:0">Your drone, payload and apps are saved to your account, so they're ready on every device you sign in on.</p>
+  <div id="acctIn"><div id="aEmBox"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email"></div>
+   <div id="aPwBox"><label for="aPw" style="margin-top:8px">Password</label><input id="aPw" type="password" autocomplete="current-password" minlength="8"></div></div>
+  <div class="msg" id="aMsg" role="status"></div>
+  <button class="pri" id="aGo">Sign in</button>
+  <button class="lnk" id="aForgot">Forgot password?</button>
+  <button class="lnk" id="aSwap">New here? Create an account</button>
+  <div class="or" id="aOr">or</div>
+  <button id="aGoogle">Continue with Google</button><button id="aApple">Continue with Apple</button>
+  <div id="acctOut" hidden><p id="aWho" style="margin:0"></p><p class="hint" id="aSync" style="font-size:14px;margin:0"></p><button class="pri" id="aClose">Back to the planner</button><button id="aOut">Sign out</button><button class="lnk" id="aDel" style="color:#c0261c;margin-top:18px">Delete my account</button></div>
+</div></div>
 
 <div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
 <main class="pad">
@@ -874,7 +898,7 @@ function kitUI(I){const k=I.kit;
   document.querySelectorAll('[data-k]').forEach(e=>{if(!e.dataset.std)e.dataset.std=e.textContent});
   document.querySelectorAll('[data-k]').forEach(e=>{const t=e.dataset.k;e.textContent=t==='rgb'?(!k.lid?'This kit is photo only.':k.papp==='propeller'&&k.pay==='l3'?e.dataset.std:'LiDAR measures fine in low light, but the RGB camera still colors the points, so for lidar low sun and civil twilight are marginal rather than no-go.'):t==='temps'?(I.drone==='m400'&&k.pay==='l3'?'-4 °F (the L3 rating)':`${k.minF} to ${k.maxF} °F (the ${k.name} rating)`):k.W[t]});
   [...$('pMd').options].forEach(o=>{if(o.value==='lidar')o.hidden=o.disabled=!k.lid});if(!k.lid&&$('pMd').value==='lidar')$('pMd').value='auto';
-  if(!k.lid)n.push('Photo only: no lidar on this kit.');if($('kitNote').dataset.welcome)n.unshift('Welcome. Pick your drone, payload and apps here; they stay set on this device. Then add your place on the Pre-flight tab.');$('kitNote').textContent=n.join(' ');$('kitNote').hidden=!n.length}
+  if(!k.lid)n.push('Photo only: no lidar on this kit.');if($('kitNote').dataset.welcome)n.unshift(`Welcome. Pick your drone, payload and apps here; ${$('kitNote').dataset.acct?'they are saved to your account':'they stay set on this device'}. Then add your place on the Pre-flight tab.`);$('kitNote').textContent=n.join(' ');$('kitNote').hidden=!n.length}
 function render(){
   const I=read();kitUI(I);
   try{localStorage.setItem('fsp4',JSON.stringify({...I,_mode:mode,_day:today(),_wx:wxToday}))}catch(e){}
@@ -967,6 +991,76 @@ $('drone').addEventListener('change',()=>{$('batt').value=(DRONES[$('drone').val
 $('copy').onclick=async()=>{const I=read(),p=plan(I,cur());Object.assign(I,{tf:p.I.tf,depth:p.I.depth});const txt=`${p.lid?'LiDAR':'Photogrammetry'} – ${I.corr?n0(I.clen)+' ft corridor':I.acres+' ac'} – ${I.day} ${I.time} – ${tm(p.time)}\n`+rows(p,I).map(r=>r[0]+': '+r[1]).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy not allowed here'}setTimeout(()=>$('copy').textContent='Copy settings',1800)};
 render();
+// ---- accounts (app-store edition only): sign-in through Supabase; equipment saved to the account ----
+// Uses Supabase's standard auth (/auth/v1) and data (/rest/v1) web endpoints directly, no library. Setup: docs/accounts.md.
+// After the first sign-in the planner works offline: equipment is kept on the device and syncs when there is signal.
+const AUTH=window.__SB||{url:'',key:''}; // the app-store build fills this in (build.py --generic reads supabase.json)
+{const on=EDITION==='generic'&&!!AUTH.url,base=AUTH.url.replace(/\/$/,'');
+ const HW=['drone','pay','lens','mapp','papp','shot','batt'],ui=$('acct'),msg=(t,bad)=>{$('aMsg').textContent=t||'';$('aMsg').className='msg'+(bad?' bad':'')};
+ const ld=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},st=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ let S=ld('fspAuth'),view='in';
+ const H=t=>({apikey:AUTH.key,'Content-Type':'application/json',Authorization:'Bearer '+(t||AUTH.key)});
+ async function call(path,opt={}){const r=await fetch(base+path,opt);let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.error_description||j.message||j.error))||('HTTP '+r.status));e.status=r.status;throw e}return j}
+ const keep=j=>{S={at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(+j.expires_in||3600),id:j.user&&j.user.id,email:j.user&&j.user.email};st('fspAuth',S)};
+ async function tok(){if(!S)throw new Error('signed out');if(S.exp-60>Date.now()/1000)return S.at;
+  try{keep(await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H(),body:JSON.stringify({refresh_token:S.rt})}));return S.at}
+  catch(e){if(e.status>=400&&e.status<500){S={...S,expired:true};st('fspAuth',S)}throw e}}
+ // equipment on the device: {v:{...}, t:when changed, dirty:not yet on the account}; the newer copy wins
+ const local=()=>ld('fspHw'),hwNow=()=>{const o={};HW.forEach(k=>o[k]=$(k).value);return o};
+ const say=t=>{$('aSync').textContent=t};
+ const apply=v=>{HW.forEach(k=>{if(v[k]!=null&&$(k))$(k).value=v[k]});$('kitCard').open=false;delete $('kitNote').dataset.welcome;render()};
+ async function push(){const L=local();if(!L||!L.dirty||!S||S.expired)return;const t=await tok();
+  await call('/rest/v1/profiles?on_conflict=user_id',{method:'POST',headers:{...H(t),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:S.id,hardware:L.v,updated_at:new Date(L.t).toISOString()})});
+  if((local()||{}).t===L.t)st('fspHw',{...L,dirty:false});say('Equipment saved to your account.')}
+ async function pull(){const t=await tok(),r=await call(`/rest/v1/profiles?select=hardware,updated_at&user_id=eq.${encodeURIComponent(S.id)}`,{headers:H(t)});
+  const row=r&&r[0],L=local();
+  if(row&&row.hardware&&(!L||!L.dirty||L.id!==S.id||Date.parse(row.updated_at)>L.t)){st('fspHw',{v:row.hardware,t:Date.parse(row.updated_at)||Date.now(),dirty:false,id:S.id});apply(row.hardware);say('Equipment loaded from your account.')}
+  else{st('fspHw',{v:hwNow(),t:L&&L.id===S.id?L.t:Date.now(),dirty:true,id:S.id});await push()}}
+ const offline='No signal: your equipment is kept on this device and syncs to your account when you are back online.';
+ const sync=()=>{if(!S||S.expired)return Promise.resolve();return pull().catch(e=>say(!e.status?offline:"Couldn't reach your account: "+e.message))};
+ let pT=null;const changed=()=>{if(!on||!S)return;st('fspHw',{v:hwNow(),t:Date.now(),dirty:true,id:S.id});clearTimeout(pT);pT=setTimeout(()=>push().catch(()=>say(offline)),800)};
+ HW.forEach(k=>$(k).addEventListener('change',changed));$('shot').addEventListener('input',changed);
+ function show(v){view=v;ui.hidden=false;const me=v==='me',reset=v==='reset',forgot=v==='forgot',up=v==='up',plain=!me&&!reset&&!forgot;
+  $('acctH').textContent=me?'Your account':reset?'Set a new password':forgot?'Reset your password':up?'Create an account':(S&&S.expired?'Sign in again':'Sign in');
+  $('acctSub').hidden=me||reset;$('acctIn').hidden=me;$('acctOut').hidden=!me;$('aPwBox').hidden=forgot;$('aEmBox').hidden=reset;
+  $('aPw').autocomplete=up||reset?'new-password':'current-password';$('aPw').value='';
+  $('aGo').hidden=me;$('aGo').textContent=reset?'Save new password':forgot?'Email me a reset link':up?'Create account':'Sign in';
+  ['aOr','aGoogle','aApple'].forEach(i=>$(i).hidden=!plain);$('aForgot').hidden=v!=='in';$('aSwap').hidden=me||reset;
+  $('aSwap').textContent=v==='in'?'New here? Create an account':'Back to sign in';
+  if(me)$('aWho').textContent='Signed in as '+(S.email||'');msg('')}
+ const hide=()=>{ui.hidden=true;$('acctBtn').textContent=S&&S.email?S.email:'Account'};
+ const pw=()=>$('aPw').value,em=()=>$('aEmail').value.trim();
+ const done=async j=>{keep(j);hide();await sync()};
+ $('aGo').onclick=async()=>{const b=$('aGo');if(view!=='reset'&&!/.+@.+\..+/.test(em()))return msg('Enter your email.',1);
+  if(view!=='forgot'&&pw().length<8)return msg('Passwords are at least 8 characters.',1);b.disabled=true;msg('One moment…');
+  try{if(view==='in')await done(await call('/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:em(),password:pw()})}));
+   else if(view==='up'){const j=await call('/auth/v1/signup',{method:'POST',headers:H(),body:JSON.stringify({email:em(),password:pw()})});
+    if(j&&j.access_token)await done(j);else{show('in');msg('Check your email and tap the link to confirm your account. It brings you back here signed in.')}}
+   else if(view==='forgot'){await call('/auth/v1/recover',{method:'POST',headers:H(),body:JSON.stringify({email:em(),redirect_to:location.href.split('#')[0]})});msg('If that email has an account, a reset link is on its way.')}
+   else{await call('/auth/v1/user',{method:'PUT',headers:H(await tok()),body:JSON.stringify({password:pw()})});hide();await sync()}}
+  catch(e){msg(!e.status?'No signal. Signing in needs a connection the first time.':/invalid login/i.test(e.message)?'Wrong email or password.':e.message,1)}
+  finally{b.disabled=false}};
+ $('aPw').addEventListener('keydown',e=>{if(e.key==='Enter')$('aGo').click()});
+ $('aSwap').onclick=()=>show(view==='in'?'up':'in');$('aForgot').onclick=()=>show('forgot');
+ const oauth=p=>{location.href=base+'/auth/v1/authorize?provider='+p+'&redirect_to='+encodeURIComponent(location.href.split('#')[0])};
+ $('aGoogle').onclick=()=>oauth('google');$('aApple').onclick=()=>oauth('apple');
+ $('aOut').onclick=()=>{if(S&&S.at)fetch(base+'/auth/v1/logout',{method:'POST',headers:H(S.at)}).catch(()=>{});S=null;st('fspAuth',null);show('in')};
+ let delT=null;$('aDel').onclick=async()=>{const d=$('aDel');if(!d.dataset.arm){d.dataset.arm='1';d.textContent='Tap again to delete your account and saved equipment';delT=setTimeout(()=>{delete d.dataset.arm;d.textContent='Delete my account'},5000);return}
+  clearTimeout(delT);delete d.dataset.arm;d.textContent='Delete my account';
+  try{await call('/rest/v1/rpc/delete_me',{method:'POST',headers:H(await tok()),body:'{}'});S=null;st('fspAuth',null);st('fspHw',null);show('in');msg('Your account and its saved equipment are deleted.')}
+  catch(e){say(!e.status?'No signal. Deleting your account needs a connection.':"Couldn't delete the account: "+e.message)}};
+ $('aClose').onclick=hide;$('acctBtn').onclick=()=>show(S&&!S.expired?'me':'in');
+ addEventListener('online',()=>sync());
+ if(on){$('acctBtn').hidden=false;$('kitNote').dataset.acct='1';render();
+  // back from Google/Apple, an email confirmation or a password-reset link: the tokens arrive after # in the address
+  const h=new URLSearchParams(location.hash.slice(1)),clean=()=>history.replaceState(null,'',location.href.split('#')[0]);
+  if(h.get('access_token')){const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')};clean();
+   call('/auth/v1/user',{headers:H(j.access_token)}).then(u=>{keep({...j,user:u});if(h.get('type')==='recovery')show('reset');else{hide();sync()}})
+    .catch(e=>{S=null;show('in');msg("Couldn't finish signing in: "+e.message,1)})}
+  else if(h.get('error_description')){clean();show('in');msg(h.get('error_description'),1)}
+  else if(!S)show('in');
+  else{const L=local();if(L&&L.v&&L.id===S.id)apply(L.v);hide();if(S.expired)show('in');else sync()}}}
 // test hook: only with ?test in the URL (tests/standards.js); never used by the app itself
 if(/[?&]test\b/.test(location.search))window.__fsp={D,plan,rows,kitOf,DRONES,CAMS,mk:ov=>{const o={...D,...ov};OPT.forEach(k=>{if(o[k]===''||o[k]===undefined)o[k]=null});o.hAbove=Math.max(30,+o.hAbove);o.met=null;o.wxToday=true;o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;return derive(o)}};
 // ---- pre-flight tab: NWS hourly forecast, go/no-go by hour, windows, 7-day outlook ----
