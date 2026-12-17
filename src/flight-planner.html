@@ -972,12 +972,16 @@ function dayPlan(d,j,md,gr=gnd()){const I={...j.I,day:d.k,gWind:null,gGust:null,
   const runs=[];let r=[];fl.forEach(x=>{if(x.fg<6)r.push(x);else{if(r.length)runs.push(r);r=[]}});if(r.length)runs.push(r);
   const others=runs.filter(x=>!best||!x.includes(best)).map(x=>{const b=bestSlot(x);return {b,rng:runAt(x,b,b.fg)}});
   return {best,rng,others,dur,lv:best?gl(best.fg):2}}
-// how the weather changes through the day (light left out: it's the same every day and shows in the strip)
+// how the weather changes through the day (light left out: it's the same every day and shows in the strip).
+// Says what the weather is (windy, cold, rain chance) rather than "marginal": the field model already allows for most of
+// these (wind slows the flight, cold shortens it), so the day can still grade Excellent and "marginal" read as a contradiction.
 function trend(d){const live=d.hrs.filter(h=>!h.past),LT=['low sun','dark','twilight'];if(!live.length)return '';
-  const wl=h=>h.why.filter(x=>!LT.includes(x[2])).reduce((a,x)=>Math.max(a,x[0]),0),cats=(h,l)=>uniq(h.why.filter(x=>x[0]===l&&!LT.includes(x[2])).map(x=>x[2])).join(' and ');
-  const L=live.map(wl);if(L.every(l=>l===L[0]))return L[0]?`${LV[L[0]].toLowerCase()} all day (${uniq(live.flatMap(h=>cats(h,L[0]).split(' and '))).join(', ')})`:'';
-  const ev=[];if(L[0])ev.push(`${LV[L[0]].toLowerCase()} early (${cats(live[0],L[0])})`);
-  live.forEach((h,i)=>{if(!i||L[i]===L[i-1])return;ev.push(L[i]>L[i-1]?`${LV[L[i]].toLowerCase()} from ${hr12(h.t)} (${cats(h,L[i])})`:L[i]?`eases to marginal ${hr12(h.t)}`:`clears ${hr12(h.t)}`)});
+  const W={wind:'windy',rain:'rain chance',cold:'cold','fog or freezing rain':'fog or freezing rain',visibility:'low visibility',frost:'frost','wet ground':'wet ground'};
+  const wl=h=>h.why.filter(x=>!LT.includes(x[2])).reduce((a,x)=>Math.max(a,x[0]),0),cl=(H,l)=>uniq(H.flatMap(h=>h.why.filter(x=>x[0]===l&&!LT.includes(x[2])).map(x=>x[2])));
+  const say=(H,l)=>{const c=cl(H,l);return l===2?`no-go${c.length?` (${c.join(', ')})`:''}`:c.map(x=>W[x]||x).join(' and ')};
+  const L=live.map(wl);if(L.every(l=>l===L[0]))return !L[0]?'':L[0]===2?`no-go all day (${cl(live,2).join(', ')})`:`${say(live,1)} all day`;
+  const ev=[];if(L[0])ev.push(L[0]===2?say([live[0]],2).replace('no-go','no-go early'):`${say([live[0]],1)} early`);
+  live.forEach((h,i)=>{if(!i||L[i]===L[i-1])return;ev.push(L[i]===2?say([h],2).replace('no-go',`no-go from ${hr12(h.t)}`):L[i]>L[i-1]?`${say([h],1)} from ${hr12(h.t)}`:L[i]?`eases ${hr12(h.t)} (still ${say([h],1)})`:`clears ${hr12(h.t)}`)});
   return ev.length>4?ev.slice(0,4).join(', ')+', …':ev.join(', ')}
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function render2(){
