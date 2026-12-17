@@ -26,7 +26,7 @@ const fails=[],ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails.push(m)
 const b=await chromium.launch(),errs=[];
 const page=async()=>{const p=await b.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.resolve(__dirname,'../src/flight-planner.html'));await p.waitForTimeout(300);return p};
 let p=await page();
-await p.click('#fbBtn');ok(await p.isVisible('#fb'),'dialog opens from the header button');
+await p.evaluate(()=>{FEEDBACK.url=''});await p.click('#fbBtn');ok(await p.isVisible('#fb'),'dialog opens from the header button');
 ok(/isn't connected yet/.test(await p.textContent('#fbMsg'))&&await p.isVisible('#fbCopy'),'not connected: says so and offers Copy note');
 await p.keyboard.press('Escape');ok(!(await p.isVisible('#fb')),'Escape closes it');
 // connect to a mock relay
