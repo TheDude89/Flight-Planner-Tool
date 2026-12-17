@@ -14,12 +14,13 @@ Owner: Colten Wilson, Nampa Paving & Asphalt (NPA). Crew flies a DJI Matrice 400
 - `src/flight-planner.html`: the planner source (single file, artifact-style, no doctype). Edit this.
 - `build.py`: wraps the source into `index.html` (manifest, service worker, version stamp) and stamps `sw.js`. Every build creates a new version that every installed copy downloads, so build only to roll out.
 - `installer/`: Windows installer also copied to `G:\GPS Division\Model Files\Tools\Flight Planner` (shortcut opens the GitHub Pages site in an Edge/Chrome app window).
+- `feedback/`: Send feedback relay (`relay.gs`, a Google Apps Script web app in Colten's Google account; setup in `feedback/README.md`). Crew notes arrive as issues in the private repo `TheDude89/flight-planner-feedback` (labels: feedback + Something's wrong / Confusing / Idea / Field result). Review them there for Phase 2 fixes. The relay URL and APP_KEY are in `const FEEDBACK` in the source; the GitHub token lives only in the script's properties.
 - `tests/`: Playwright scripts (`require('playwright')`), run from any folder.
 - Live site: https://thedude89.github.io/Flight-Planner-Tool/ (path is case-sensitive).
 
 ## Roadmap (Colten, Dec 15)
 - Phase 1 part 1: the planner (field tab), live. Phase 1 part 2: Pre-flight tab, rollout Tue Dec 15 on Colten's go.
-- Phase 2: field polish from crew use of Phase 1 (fix what the crew runs into over the following weeks).
+- Phase 2: field polish from crew use of Phase 1 (fix what the crew runs into over the following weeks). Dec 17 rollout: Send feedback button and clearer Pre-flight day summary.
 - Phase 3: app stores (branch `claude/generalize-profiles`: equipment profiles, generic edition, accounts, new icon). Work on it continues on the branch; no rollout date set.
 
 ## Standards the planner encodes (confirmed with Propeller unless noted)
