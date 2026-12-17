@@ -255,12 +255,40 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 .ht tr.inw{background:var(--zone)}.ht tr.inw td,.ht tr:hover td{background:transparent}.ht td.why{grid-row:2}.ht td.cl{grid-column:2}.ht td.tm{grid-row:1/3;align-self:start;font-weight:600}}
 .pleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:8px}
 .pleg span{display:inline-flex;align-items:center;gap:6px}.pleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* feedback */
+.fb-b{font:600 14px 'Space Grotesk',sans-serif;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer}
+.fb-b:hover{border-color:#fff}.fb-b small{font:600 11px Inter,sans-serif;background:#f2a900;color:#111;border-radius:9px;padding:1px 6px;margin-left:6px}
+#fb{position:fixed;inset:0;z-index:70;background:rgba(5,8,18,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 12px 24px}
+#fb[hidden]{display:none}
+#fb .box{background:var(--card,var(--bg));color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#fb h2{margin:0;font:600 20px 'Space Grotesk',sans-serif}
+#fb textarea,#fb input[type=text]{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px}
+#fb textarea{min-height:130px;resize:vertical}
+#fb .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#fb .row button{font:600 15px 'Space Grotesk',sans-serif;border-radius:8px;padding:0 16px;min-height:46px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#fb .row button.go{background:var(--co);color:#fff;border-color:var(--co)}#fb .row button:disabled{opacity:.6;cursor:wait}
+#fb pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--zone);border-radius:8px;padding:10px;max-height:220px;overflow:auto;margin:6px 0 0}
+#fbMsg{font-size:14px;min-height:1.2em}#fbMsg.bad{color:var(--red)}#fbMsg.ok{color:var(--ok,#0b7a3e)}
 </style>
 
 <header class="pad"><div class="in">
   <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
-  <div class="hdr-r"><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
+  <div class="hdr-r"><button id="fbBtn" class="fb-b" type="button" aria-haspopup="dialog">Send feedback</button><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
 </div></header>
+
+<div id="fb" hidden role="dialog" aria-modal="true" aria-labelledby="fbH"><div class="box">
+  <h2 id="fbH">Send feedback</h2>
+  <p class="hint" style="margin:0">Tell Colten what you noticed: anything at all. It goes straight to the planner's review list, with what's on your screen attached so it can be checked.</p>
+  <div><label>Kind of note (optional)</label><div class="chips" role="radiogroup" aria-label="Kind of note" id="fbKind">
+    <label><input type="radio" name="fbK" value="wrong">Something's wrong</label><label><input type="radio" name="fbK" value="confusing">Confusing</label>
+    <label><input type="radio" name="fbK" value="idea">Idea</label><label><input type="radio" name="fbK" value="result">Field result</label></div></div>
+  <div><label for="fbNote">Your note</label><textarea id="fbNote" placeholder="What happened, what you expected, or what you'd change. For a field result: how the flight went (wind, battery, accuracy)."></textarea></div>
+  <div><label for="fbName">Your name (optional)</label><input id="fbName" type="text" autocomplete="name"></div>
+  <label class="chk"><input type="checkbox" id="fbCtx" checked> Include what's on my screen (version, tab, site inputs and results)</label>
+  <details><summary class="hint" style="cursor:pointer;margin:0">See exactly what gets sent</summary><pre id="fbPrev"></pre></details>
+  <div id="fbMsg" role="status" aria-live="polite"></div>
+  <div class="row"><button type="button" id="fbCopy" hidden>Copy note</button><button type="button" id="fbCancel">Close</button><button type="button" class="go" id="fbSend">Send</button></div>
+</div></div>
 
 <div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
 <main class="pad">
@@ -785,6 +813,7 @@ function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
     const list=res.length?res:best?[best]:[];box.querySelectorAll('.ap').forEach((b,i)=>b.onclick=()=>{list[i].set.forEach(x=>x.ap());tgt=null;render()})}
   if($('impX'))$('impX').onclick=()=>{tgt=null;render()}}
 const cur=()=>mode==='auto'?recMode:mode;
+window.fspPlanMode=()=>({mode,used:cur()}); // read by Send feedback
 function render(){
   const I=read();
   try{localStorage.setItem('fsp4',JSON.stringify({...I,_mode:mode,_day:today(),_wx:wxToday}))}catch(e){}
@@ -1008,4 +1037,63 @@ document.querySelectorAll('input[name=pGround]').forEach(r=>r.addEventListener('
 render2();if(view==='pre'&&stale())getFc();
 }
 }
+</script>
+
+<script>
+// ---- Send feedback: crew notes go to a private GitHub repository as issues, through a small Google Apps Script
+// relay that holds the GitHub key (feedback/relay.gs, setup in docs/feedback-setup.md). Notes written with no
+// signal wait on the device and send when it's back. The key below only keeps random bots out; it is not a secret.
+const FEEDBACK={url:'',key:''};
+{const Q='fspFb',$f=id=>document.getElementById(id),dlg=$f('fb');
+ const load=()=>{try{return JSON.parse(localStorage.getItem(Q)||'[]')}catch(e){return []}},save=a=>{try{localStorage.setItem(Q,JSON.stringify(a))}catch(e){}};
+ const claude=/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
+ const parts=e=>e?([...e.children].map(c=>c.innerText.replace(/\s+/g,' ').trim()).filter(Boolean).join(' | ')||e.innerText.trim()):'';
+ const txt=id=>{const e=$f(id);return e?e.innerText.replace(/\n{3,}/g,'\n\n').trim():''};
+ function context(){const L=[],add=(k,v)=>{if(v!==undefined&&v!==null&&v!=='')L.push(`${k}: ${v}`)};
+  const ver=(document.body.innerText.match(/Version (\d{8}-\d{6})/)||[])[1];
+  add('Planner version',ver||(claude?'Claude artifact':'source (not a release build)'));add('Sent from',location.host+location.pathname);
+  add('Tab',$f('vPre').getAttribute('aria-pressed')==='true'?'Pre-flight':'Field');add('Local time',new Date().toLocaleString());
+  add('Device',`${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,140)} · ${innerWidth}×${innerHeight}${matchMedia('(display-mode: standalone)').matches?' · installed app':''}`);
+  L.push('','## Pre-flight');
+  try{const a=$f('pArea');add('Place',a.selectedOptions[0]&&a.selectedOptions[0].textContent);add('Method',$f('pMd').selectedOptions[0].textContent);
+   add('Ground',(document.querySelector('input[name=pGround]:checked')||{}).value);add('Time in the air (hr)',$f('pNeed').value||'from job');add('Setup (min)',$f('pSetup').value);
+   add('Forecast',txt('pStat'));L.push('Verdict: '+parts($f('pVer')));
+   const day=document.querySelector('#pOut button[aria-pressed=true]');if(day)L.push('Selected day: '+parts(day))}catch(e){L.push('(pre-flight details unavailable)')}
+  L.push('','## Field');
+  try{const M=window.fspPlanMode(),I=read(),p=plan(I,M.used);Object.assign(I,{tf:p.I.tf,depth:p.I.depth});
+   L.push('Inputs: '+Object.entries(I).filter(([k,v])=>v!==null&&v!==''&&typeof v!=='object'&&typeof v!=='function').map(([k,v])=>`${k}=${v}`).join(', '));
+   L.push('Mode: '+M.mode+(M.mode==='auto'?' (recommended '+M.used+')':''));L.push('Verdict: '+parts($f('verdict')));
+   L.push('Settings:',...rows(p,I).map(r=>`- ${r[0]}: ${r[1]}`));
+   const w=[...document.querySelectorAll('#warn li')].map(l=>'- '+l.innerText.replace(/\s+/g,' ').trim());if(w.length)L.push('Conditions check:',...w)}catch(e){L.push('(field details unavailable: '+e.message+')')}
+  return L.join('\n')}
+ const kind=()=>(document.querySelector('input[name=fbK]:checked')||{}).value||'';
+ const draft=()=>({id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)),kind:kind(),note:$f('fbNote').value.trim(),name:$f('fbName').value.trim(),
+   context:$f('fbCtx').checked?context():'',at:new Date().toISOString()});
+ const msg=(t,c)=>{$f('fbMsg').textContent=t||'';$f('fbMsg').className=c||''};
+ const badge=()=>{const n=load().length;$f('fbBtn').innerHTML='Send feedback'+(n?`<small title="${n} note${n>1?'s':''} waiting for signal">${n}</small>`:'')};
+ async function post(n){const r=await fetch(FEEDBACK.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...n,key:FEEDBACK.key})});
+  let j=null;try{j=await r.json()}catch(e){}if(!r.ok||!j)throw Object.assign(new Error('relay '+r.status),{net:false});if(!j.ok)throw Object.assign(new Error(j.error||'refused'),{net:false,hard:j.error==='bad key'||j.error==='empty'});return j}
+ let flushing=false;
+ async function flush(){if(flushing||!FEEDBACK.url)return 0;flushing=true;let sent=0;
+  try{for(const n of load()){try{await post(n);sent++;save(load().filter(x=>x.id!==n.id))}
+    catch(e){if(e.hard){save(load().filter(x=>x.id!==n.id));continue}break}}}finally{flushing=false;badge()}return sent}
+ function open(){dlg.hidden=false;$f('fbPrev').textContent=context();$f('fbCopy').hidden=!!FEEDBACK.url&&!claude;
+  const n=load().length;msg(!FEEDBACK.url?'Feedback isn\'t connected yet in this copy. Use Copy note and send it to Colten.':n?`${n} earlier note${n>1?'s are':' is'} waiting for signal; ${n>1?'they':'it'} will send with this one.`:'');
+  setTimeout(()=>$f('fbNote').focus(),30)}
+ const close=()=>{dlg.hidden=true;$f('fbBtn').focus()};
+ $f('fbBtn').onclick=open;$f('fbCancel').onclick=close;
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)close()});dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
+ $f('fbCtx').onchange=()=>{$f('fbPrev').textContent=$f('fbCtx').checked?context():'(nothing from the screen)'};
+ try{$f('fbName').value=localStorage.getItem('fspFbName')||''}catch(e){}
+ const asText=n=>`${n.kind?'['+{wrong:"Something's wrong",confusing:'Confusing',idea:'Idea',result:'Field result'}[n.kind]+'] ':''}${n.note}${n.name?'\n— '+n.name:''}${n.context?'\n\n'+n.context:''}`;
+ $f('fbCopy').onclick=async()=>{const n=draft();if(!n.note)return msg('Write your note first.','bad');try{await navigator.clipboard.writeText(asText(n));msg('Copied. Paste it into a text or email to Colten.','ok')}catch(e){msg('Copying isn\'t allowed here. Select the text under "See exactly what gets sent" instead.','bad')}};
+ $f('fbSend').onclick=async()=>{const n=draft();if(!n.note){msg('Write your note first.','bad');$f('fbNote').focus();return}
+  try{localStorage.setItem('fspFbName',n.name)}catch(e){}
+  if(!FEEDBACK.url){msg('Feedback isn\'t connected yet in this copy. Use Copy note instead.','bad');$f('fbCopy').hidden=false;return}
+  const b=$f('fbSend');b.disabled=true;msg('Sending…');save([...load(),n]);badge();
+  const before=load().length;await flush();const left=load().length;b.disabled=false;
+  if(!load().some(x=>x.id===n.id)){$f('fbNote').value='';document.querySelectorAll('input[name=fbK]').forEach(r=>r.checked=false);msg('Sent. Thanks: Colten will review it.','ok');setTimeout(()=>{if(!dlg.hidden&&$f('fbMsg').className==='ok')close()},1800)}
+  else{$f('fbNote').value='';msg(claude?'The Claude link can\'t send notes. Copy it instead, or send from the installed app.':'No signal right now. Your note is saved on this device and sends automatically when you\'re back online.',claude?'bad':'');if(claude){save(load().filter(x=>x.id!==n.id));$f('fbNote').value=n.note;$f('fbCopy').hidden=false;badge()}}};
+ addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+ badge();setTimeout(flush,3000);}
 </script>
