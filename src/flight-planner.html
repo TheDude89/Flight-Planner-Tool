@@ -1043,7 +1043,7 @@ render2();if(view==='pre'&&stale())getFc();
 // ---- Send feedback: crew notes go to a private GitHub repository as issues, through a small Google Apps Script
 // relay that holds the GitHub key (feedback/relay.gs, setup in docs/feedback-setup.md). Notes written with no
 // signal wait on the device and send when it's back. The key below only keeps random bots out; it is not a secret.
-const FEEDBACK={url:'',key:''};
+const FEEDBACK={url:'https://script.google.com/macros/s/AKfycbzb2QRMQf4qFo6Wt1XpMOODTjsJ1ls6MWLF8DikBSya0aR52sjKAqBfRjyj9pmRXt8vYQ/exec',key:''};
 {const Q='fspFb',$f=id=>document.getElementById(id),dlg=$f('fb');
  const load=()=>{try{return JSON.parse(localStorage.getItem(Q)||'[]')}catch(e){return []}},save=a=>{try{localStorage.setItem(Q,JSON.stringify(a))}catch(e){}};
  const claude=/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
