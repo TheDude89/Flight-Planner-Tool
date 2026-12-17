@@ -971,7 +971,11 @@ function dayPlan(d,j,md,gr=gnd()){const I={...j.I,day:d.k,gWind:null,gGust:null,
   const rng=best&&runAt(fl,best,best.fg);
   const runs=[];let r=[];fl.forEach(x=>{if(x.fg<6)r.push(x);else{if(r.length)runs.push(r);r=[]}});if(r.length)runs.push(r);
   const others=runs.filter(x=>!best||!x.includes(best)).map(x=>{const b=bestSlot(x);return {b,rng:runAt(x,b,b.fg)}});
-  return {best,rng,others,dur,lv:best?gl(best.fg):2}}
+  return {best,rng,others,dur,fl,lv:best?gl(best.fg):2}}
+// an hour's own grade from the field model (worst 15-min start in it), so the squares and the hour table match the day's grade;
+// hours outside the 7 AM–6 PM planning span, and past hours, keep the weather call.
+const hGr=(d,h)=>{if(h.past||!d.P)return null;const q=d.P.fl.filter(x=>{const t=x.t.getTime();return t>=h.t&&t<h.t+HR});return q.length?Math.max(...q.map(x=>x.g)):null};
+const hLv=(d,h)=>{const g=hGr(d,h);return g==null?h.lv:gl(g)},hName=(d,h)=>{const g=hGr(d,h);return g==null?LV[h.lv]:G7[g]};
 // how the weather changes through the day (light left out: it's the same every day and shows in the strip).
 // Says what the weather is (windy, cold, rain chance) rather than "marginal": the field model already allows for most of
 // these (wind slows the flight, cold shortens it), so the day can still grade Excellent and "marginal" read as a contradiction.
@@ -1004,7 +1008,7 @@ function render2(){
   const dn=k=>{const [y,m,dd]=k.split('-').map(Number),d=new Date(y,m-1,dd);return [k===today()?'Today':d.toLocaleDateString([],{weekday:'short'}),d.toLocaleDateString([],{month:'short',day:'numeric'})]};
   const head=d=>{const P=d.P;if(d.hrs.every(h=>h.past))return 'Daylight over';if(!P.best)return 'No-go all day';return `${G7[P.best.fg]} · take off ${srng(P.rng)}${P.others.length?` +${P.others.length} more`:''}`};
   $('pOut').innerHTML=res.map(d=>{const live=d.hrs.filter(h=>!h.past),src=live.length?live:d.hrs,mw=Math.max(...src.map(h=>h.wm)),mg=Math.max(...src.map(h=>h.gm)),pop=Math.max(...src.map(h=>h.pop||0)),lo=Math.min(...src.map(h=>h.T)),hi=Math.max(...src.map(h=>h.T)),[a,b]=dn(d.k);
-    return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${h.lv}${h.past?' past':''}" title="${hr12(h.t)} ${LV[h.lv]}"></i>`).join('')}</span><span class="ds"><b>${head(d)}</b>${d.tr?` · ${head(d)==='No-go all day'?d.tr.replace(/^no-go all day \((.*)\)$/,'$1'):d.tr}`:''}</span>${d.Pd&&!d.hrs.every(h=>h.past)?`<span class="ds">${ifl}: <b>${ifc(d)}</b></span>`:''}<span class="ds">Wind to ${mw} g${mg} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
+    return `<button type="button" data-k="${d.k}" aria-pressed="${d.k===selDay}"><span class="dn">${a}<small>${b}</small></span><span class="dr"><span class="hs">${d.hrs.map(h=>`<i class="l${hLv(d,h)}${h.past?' past':''}" title="${hr12(h.t)} ${hName(d,h)}"></i>`).join('')}</span><span class="ds"><b>${head(d)}</b>${d.tr?` · ${head(d)==='No-go all day'?d.tr.replace(/^no-go all day \((.*)\)$/,'$1'):d.tr}`:''}</span>${d.Pd&&!d.hrs.every(h=>h.past)?`<span class="ds">${ifl}: <b>${ifc(d)}</b></span>`:''}<span class="ds">Wind to ${mw} g${mg} · rain ${n0(pop)}% · ${rng(lo,hi)} °F</span></span></button>`}).join('');
   $('pOut').querySelectorAll('button').forEach(b=>b.onclick=()=>{selDay=b.dataset.k;render2();if(innerWidth<900)$('pVer').scrollIntoView({behavior:'smooth',block:'start'})});
   const d=res.find(x=>x.k===selDay),P=d.P,[a1,a2]=dn(d.k),H=n0(Math.max(30,+$('hAbove').value||200));
   $('pDayT').textContent=`Hour by hour · ${a1} ${a2} · ${nm} · ${mdn} · wind at ${H} ft`;
@@ -1018,7 +1022,7 @@ function render2(){
       `<button type="button" class="mbtn" id="pPlan">Plan ${sclk(b.t)} takeoff</button>`;
     $('pPlan').onclick=()=>usePlan(b,P.rng,nm,md,d,P.dur);$('pVer').querySelectorAll('.pw button').forEach(x=>x.onclick=()=>{const o=P.others[+x.dataset.i];usePlan(o.b,o.rng,nm,md,d,P.dur)})}
   $('pTbl').innerHTML='<thead><tr><th>Time</th><th>Call</th><th>Wind</th><th>Gust</th><th>From</th><th>Temp</th><th>Rain</th><th>Sky</th><th>Why</th></tr></thead><tbody>'+d.hrs.map(h=>{const dir=h.w<1?'Calm':cmp(h.d),sky=[skyTxt(h.sky),wxTxt(h.wx)].filter(Boolean).join(', '),why=h.past?'Past':h.why.map(x=>x[1]).join('; ')||'Clear to fly';
-    return `<tr class="${h.past?'past':''}${hi.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][h.lv]}">${LV[h.lv]}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
+    return `<tr class="${h.past?'past':''}${hi.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][hLv(d,h)]}">${hName(d,h)}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
 function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)=>h.wm>a.wm?h:a),w=hourWx(fh[0]);
   fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,...fpOf(d,md)};
   $('day').value=d.k;$('time').value=b.s;
