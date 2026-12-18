@@ -399,7 +399,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <h2 style="margin-top:22px">Conditions check</h2>
     <ul class="warn" id="warn"></ul>
     <p class="foot" id="p107" hidden></p>
-    <details class="foot2"><summary>How the planner works</summary><p>The camera flies in S mode (shutter priority, AE unlocked), as Propeller recommends: the crew sets the shutter and the camera picks aperture and ISO, with no ISO cap. Baseline shutter is 1/1000. Light comes from your lux reading if entered (ISO at 1/1000, estimated at f/2.8, the aperture the L3 picks in S mode, ≈ 2,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky, calibrated to NPA readings. A faster shutter is recommended when ISO stays at 400 or less; when 1/1000 would pass your ISO limit, 1/800 and then 1/500, with the speed slowed to keep photos sharp. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
+    <details class="foot2"><summary>How the planner works</summary><p>The camera flies in S mode (shutter priority, AE unlocked), as Propeller recommends: the crew sets the shutter and the camera picks aperture and ISO, with no ISO cap. Baseline shutter is 1/1000. Light comes from your lux reading if entered (ISO at 1/1000, estimated at f/2.8, the aperture the L3 picks in S mode, ≈ 2,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky, calibrated to NPA readings. A faster shutter is recommended when ISO stays at 400 or less: 1/1250, or 1/2000 only in clear sun with ISO 200 or less; when 1/1000 would pass your ISO limit, 1/800 and then 1/500, with the speed slowed to keep photos sharp. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
   </section>
 </main>
 
@@ -512,7 +512,9 @@ function plan(I,md){
   else{ev=evSun(el)-SKY[I.sky]+(I.snow?0.7:0);lsrc=`sun ${el.toFixed(0)}° up and ${$('sky').selectedOptions[0].text.toLowerCase()}`}
   const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
   const cap=+I.isoCap;
-  let rsh=1000,rap=2.8;for(const s of [2000,1600,1250,1000]){if(isoAt(s,2.8)<=400){rsh=s;break}}
+  // Faster than 1/1000: 1/1250 when ISO stays at 400 or less (same 30 mph top speed, blur under 1 px). 1/2000 only in clear sun
+  // with ISO 200 or less, so a cloud mid-flight can't push ISO to 3200 (Dec 17, 3 PM; Colten, Dec 18).
+  let rsh=1000,rap=2.8;if(I.sky==='clear'&&isoAt(2000,2.8)<=200)rsh=2000;else if(isoAt(1250,2.8)<=400)rsh=1250;
   // S mode (Propeller): the crew sets only the shutter; the camera picks aperture and ISO, and nothing caps ISO. Too dark for 1/1000
   // under the ISO limit: slow the shutter to 1/800, then 1/500 (Propeller's winter setting), and the speed drops to keep photos sharp.
   if(rsh===1000&&isoAt(1000,2.8)>cap)rsh=isoAt(800,2.8)<=cap?800:500;
