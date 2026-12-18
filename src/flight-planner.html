@@ -512,7 +512,7 @@ function plan(I,md){
   const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
   const cap=+I.isoCap;
   let rsh=1000,rap=4;for(const s of [2000,1600,1250,1000]){if(isoAt(s,4)<=400){rsh=s;break}}
-  if(rsh===1000&&isoAt(1000,4)>400){if(isoAt(800,4)<=cap)rsh=800;else if(isoAt(1000,2.8)<=cap*1.05)rap=2.8}
+  if(rsh===1000&&isoAt(1000,4)>cap){if(isoAt(800,4)<=cap)rsh=800;else if(isoAt(1000,2.8)<=cap*1.05)rap=2.8}
   const changed=rsh!==1000||rap!==4,sh=I.keep?1000:rsh,ap=I.keep?4:rap,iso=isoAt(sh,ap),base=isoAt(1000,4);
   const evc=(ev>=14&&['clear','thin'].includes(I.sky))?'-0.3 to -0.7':ev<12?'0 to +0.3':'0';
   steps.push(`Light from ${lsrc}: f/4 at 1/1000 needs about ISO ${n0(Math.max(100,base))}.${changed?` Best camera setting is ${rap===4?'f/4':'f/2.8'} at 1/${rsh}${I.keep?', but you chose to keep 1/1000 at f/4':''}.`:' The baseline is the right setting.'}`);
