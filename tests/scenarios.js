@@ -23,5 +23,5 @@ for(const [name,inp,md] of S){for(const [k,v] of Object.entries(inp))await set(k
  const kf=await p.$$eval('#kf b',a=>a.map(x=>x.textContent));
  const rows=await p.$$eval('#tbl tr',a=>Object.fromEntries(a.slice(1).map(r=>[r.cells[0].textContent,r.cells[1].textContent])));
  const rec=await p.$eval('#rec b',e=>e.textContent);const g=await p.$eval('#verdict b',e=>e.textContent);
- console.log(JSON.stringify({name,rec,grade:g,speed:kf[0],height:kf[1],overlap:kf[2],camera:kf[3],time:kf[4],last:kf[5],TF:rows['Terrain follow'],course:rows['Course angle'],fwd:rows['Forward overlap'],elev:rows['Elevation optimization'],margin:rows['Margin'],ret:rows['Return mode'],iso:rows['ISO']}));}
+ console.log(JSON.stringify({name,rec,grade:g,speed:kf[0],height:kf[1],overlap:kf[2],camera:kf[3],time:kf[4],last:kf[5],TF:rows['Terrain follow'],course:rows['Course angle'],fwd:rows['Forward overlap'],elev:rows['Elevation optimization'],margin:rows['Margin'],ret:rows['Return mode'],iso:rows['Aperture and ISO']}));}
 console.log(errs.join('\n')||'no errors');await b.close();})();

@@ -272,7 +272,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 </style>
 
 <header class="pad"><div class="in">
-  <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · baseline f/4 at 1/1000</p></div>
+  <div><h1>Flight Settings Planner</h1><p>Matrice 400 + Zenmuse L3 · S mode, baseline 1/1000</p></div>
   <div class="hdr-r"><button id="fbBtn" class="fb-b" type="button" aria-haspopup="dialog">Send feedback</button><div class="seg" role="group" aria-label="View"><button id="vPre" aria-pressed="true">Pre-flight</button><button id="vField" aria-pressed="false">Field</button></div><div class="seg" id="mSeg" role="group" aria-label="Method"><button id="mAuto" aria-pressed="true">Auto</button><button id="mPho" aria-pressed="false">Photogrammetry</button><button id="mLid" aria-pressed="false">LiDAR</button></div></div>
 </div></header>
 
@@ -372,7 +372,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
         <div class="full"><label for="lux">Lux meter, pointed straight up</label><input type="number" id="lux" min="0" step="500" placeholder="e.g. 12000"></div>
         <div class="full"><label for="gTemp">Ground temp (°F)</label><input type="number" id="gTemp" step="1" placeholder="Kestrel"></div>
       </div>
-      <label class="chk" style="margin-top:12px"><input type="checkbox" id="keep"> Keep 1/1000 at f/4, even if a change is recommended</label>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="keep"> Keep 1/1000, even if a change is recommended</label>
     </div>
 
     <details class="card adv"><summary>Advanced settings</summary>
@@ -399,7 +399,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <h2 style="margin-top:22px">Conditions check</h2>
     <ul class="warn" id="warn"></ul>
     <p class="foot" id="p107" hidden></p>
-    <details class="foot2"><summary>How the planner works</summary><p>Baseline camera is f/4 at 1/1000. Light comes from your lux reading if entered (ISO at f/4 and 1/1000 ≈ 4,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky. A faster shutter is recommended when ISO stays at 400 or less, f/2.8 when 1/1000 at f/4 would pass your ISO limit. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
+    <details class="foot2"><summary>How the planner works</summary><p>The camera flies in S mode (shutter priority, AE unlocked), as Propeller recommends: the crew sets the shutter and the camera picks aperture and ISO, with no ISO cap. Baseline shutter is 1/1000. Light comes from your lux reading if entered (ISO at 1/1000, estimated at f/4, ≈ 4,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky, calibrated to NPA readings. A faster shutter is recommended when ISO stays at 400 or less; when 1/1000 would pass your ISO limit, 1/800 and then 1/500, with the speed slowed to keep photos sharp. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
   </section>
 </main>
 
@@ -512,10 +512,12 @@ function plan(I,md){
   const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
   const cap=+I.isoCap;
   let rsh=1000,rap=4;for(const s of [2000,1600,1250,1000]){if(isoAt(s,4)<=400){rsh=s;break}}
-  if(rsh===1000&&isoAt(1000,4)>cap){if(isoAt(800,4)<=cap)rsh=800;else if(isoAt(1000,2.8)<=cap*1.05)rap=2.8}
+  // S mode (Propeller): the crew sets only the shutter; the camera picks aperture and ISO, and nothing caps ISO. Too dark for 1/1000
+  // under the ISO limit: slow the shutter to 1/800, then 1/500 (Propeller's winter setting), and the speed drops to keep photos sharp.
+  if(rsh===1000&&isoAt(1000,4)>cap)rsh=isoAt(800,4)<=cap?800:500;
   const changed=rsh!==1000||rap!==4,sh=I.keep?1000:rsh,ap=I.keep?4:rap,iso=isoAt(sh,ap),base=isoAt(1000,4);
   const evc=(ev>=14&&['clear','thin'].includes(I.sky))?'-0.3 to -0.7':ev<12?'0 to +0.3':'0';
-  steps.push(`Light from ${lsrc}: f/4 at 1/1000 needs about ISO ${n0(Math.max(100,base))}.${changed?` Best camera setting is ${rap===4?'f/4':'f/2.8'} at 1/${rsh}${I.keep?', but you chose to keep 1/1000 at f/4':''}.`:' The baseline is the right setting.'}`);
+  steps.push(`Light from ${lsrc}: 1/1000 needs about ISO ${n0(Math.max(100,base))} (estimated at f/4; in S mode the camera may open up and use less).${changed?` Best shutter is 1/${rsh}${I.keep?', but you chose to keep 1/1000':''}.`:' The baseline is the right setting.'}`);
   // wind
   const kf=hf(I.hAbove,6),dsrc=I.dWind!=null||I.dGust!=null,ksrc=I.gWind!=null||I.gGust!=null,bS=I.met&&I.met.ok&&I.wind===I.met.wind?'METAR':I.wxToday?'wind boxes':'default light wind, nothing reported today';
   const mR=I.gust>I.wind&&I.wind>0?I.gust/I.wind:1.5,kR=I.gWind>0&&I.gGust!=null?I.gGust/I.gWind:null;
@@ -613,7 +615,7 @@ function plan(I,md){
   if(!lid&&el>=5&&el<25&&['clear','thin','partly'].includes(I.sky))add('a',`Sun ${el.toFixed(0)}° up in direct light: long shadows off piles and walls (a 30 ft pile throws about ${n0(30/Math.tan(Math.max(5,el)*R))} ft). Overcast or a higher sun is better.`,1+0.35*Math.min(1,(25-el)/15));
   if(!lid&&I.sky==='partly')add('a','Sun in and out: exposure jumps between photos and shadows move. Wait for steady overcast or steady sun.',1.12);
   if(!lid&&I.sky==='over'&&el>=10)w.push(['g','Overcast is ideal light for photogrammetry: even, no hard shadows.']);
-  if(!lid&&iso>cap)add('r',`Too dark: ${ap===4?'f/4':'f/2.8'} at 1/${sh} needs about ISO ${n0(iso)}, over your ${cap} limit.${I.keep&&rap!==4?' Opening to f/2.8 would fix it.':' Fly lidar or come back closer to '+clk(sd.noon)+'.'}`,1.3,iso>cap*2);
+  if(!lid&&iso>cap)add('r',`Too dark: 1/${sh} needs about ISO ${n0(iso)}, over your ${cap} limit, and nothing on the camera caps ISO in S mode.${I.keep&&sh>rsh?` The recommended 1/${rsh} would help.`:' Fly lidar or come back closer to '+clk(sd.noon)+'.'}`,1.3,iso>cap*2);
   else if(!lid&&iso>400)add('a',`Expect about ISO ${n0(iso)}: above Propeller's preferred ISO 400 (they get the best results under 400 and warn on upload above 800). Fly closer to midday for cleaner photos.`,1.08);
   if(I.temp<-4)add('r','Below the L3 rating of -4 °F.',1,true);
   else if(I.temp<15)add('a',`At ${I.temp} °F batteries lose a lot (about ${Math.round(p.usable)} min a set). Pre-heat and land with extra reserve.`,1.05);
@@ -665,8 +667,7 @@ function rows(p,I){
   ['Elevation optimization','Off (Propeller doesn\'t use the extra angled photos)'],['Upon completion','Return to Home']];
   if(p.lid)r.push(['Sampling rate',p.kHz+' kHz'],['Return mode',p.returns],['Scanning mode',p.scan],['IMU calibration','On (about 15 s per line, counted in flight time)'],['RGB coloring','On (Propeller needs it to process)'],['Efficiency Mode','Off (costs 10–30% accuracy)']);
   r.push(['Side overlap',p.side+'%'],['Forward overlap',p.fwd+'%'],
-   ['Shutter','1/'+p.sh,p.sh!==1000],['Aperture',p.ap===4?'f/4':'f/2.8',p.ap!==4],
-   ['ISO',`Auto, max ${I.isoCap} ${p.iso>25600?'(too dark to estimate)':`(expect about ${n0(Math.max(100,p.iso))})`}`],['Exposure (EV)',p.evc],['White balance',['clear','thin','partly'].includes(I.sky)?'Sunny (set to conditions)':'Cloudy (set to conditions)'],['Mechanical shutter','On'],['Dewarping','Off'],['Image format','JPG'],['Photo size',I.res==='12k'?'12K (100 MP): uses your gigapixel allowance about 4× faster':'6K (25 MP): same accuracy per Propeller, easy on gigapixel limits'],['Camera angle','Nadir (-90°)'],['Shooting angle','Aligned with route (Propeller wants "course aligned": camera faces the same way relative to every flight line)',true]);
+   ['Exposure mode','S (Shutter Priority), AE unlocked'],['Shutter','1/'+p.sh,p.sh!==1000],['Aperture and ISO',`Set by the camera in S mode (nothing caps ISO)${p.iso>25600?': too dark to estimate':`: expect up to about ISO ${n0(Math.max(100,p.iso))}`}`],['Exposure (EV)',p.evc],['White balance',['clear','thin','partly'].includes(I.sky)?'Sunny (set to conditions)':'Cloudy (set to conditions)'],['Mechanical shutter','On'],['Dewarping','Off'],['Image format','JPG'],['Photo size',I.res==='12k'?'12K (100 MP): uses your gigapixel allowance about 4× faster':'6K (25 MP): same accuracy per Propeller, easy on gigapixel limits'],['Camera angle','Nadir (-90°)'],['Shooting angle','Aligned with route (Propeller wants "course aligned": camera faces the same way relative to every flight line)',true]);
   return r;
 }
 
@@ -753,7 +754,7 @@ function cands(I,md,p){const c=[],sd=sunDay(I.day||today()),setv=(id,v)=>{const 
   if(I.wet)c.push({lab:'Wait for the ground to dry',mod:o=>{o.wet=false},ap:()=>setv('wet',false)});
   if(I.dust)c.push({lab:'Fly before hauling starts, or pause the trucks',mod:o=>{o.dust=false},ap:()=>setv('dust',false)});
   if(p.ckeep)c.push({lab:'Turn the lines into the wind',mod:o=>{o.keepAng=false},ap:()=>setv('keepAng',false)});
-  if(I.keep&&p.changed)c.push({lab:`Use the recommended camera (${p.rap===4?'f/4':'f/2.8'} at 1/${p.rsh})`,mod:o=>{o.keep=false},ap:()=>setv('keep',false)});
+  if(I.keep&&p.changed)c.push({lab:`Use the recommended shutter (1/${p.rsh})`,mod:o=>{o.keep=false},ap:()=>setv('keep',false)});
   if(p.gw>15)c.push({lab:'Wait for wind under 10 mph, gusts under 15, at flight height',mod:o=>{o.wind=7;o.gust=12;o.gWind=null;o.gGust=null},ap:()=>{setv('wind',7);setv('gust',12);setv('gWind','');setv('gGust','')}});
   if(md==='photo'&&I.sky==='partly')c.push({lab:'Wait for steady overcast',mod:o=>{o.sky='over'},ap:()=>setv('sky','over')});
   if(md==='photo'&&I.sky==='smoke')c.push({lab:'Wait for the smoke to clear',mod:o=>{o.sky='thin'},ap:()=>setv('sky','thin')});
@@ -841,16 +842,16 @@ function render(){
   // camera callout
   const cam=$('cam');
   if(p.changed||p.evc!=='0'){cam.hidden=false;cam.className='cam'+(I.keep&&p.changed?' keep':'');
-    const nm=`${p.rap===4?'f/4':'f/2.8'} at 1/${p.rsh}`;
-    let why2=p.rsh<1000?`Propeller's cloudy-day setting: 1/800 lets in 25% more light than 1/1000, bringing ISO from about ${n0(p.base)} to about ${n0(p.base*0.8)}. Speed drops automatically to keep blur at 1 px.`:p.rsh>1000?`Bright enough for 1/${p.rsh} at ISO 400 or less. Same sharpness at up to ${n0(p.blurLim*gsd(p.hRef)*p.rsh/12*M)} mph instead of ${n0(p.blurLim*gsd(p.hRef)*1000/12*M)} mph, so ${p.lid?'sharper colors':'shorter flights'} with no accuracy cost.`:p.rap!==4?`Too dark for f/4 at 1/1000 (about ISO ${n0(p.base)}). Opening to f/2.8 brings it to about ISO ${n0(p.base/2)} and keeps the shutter at 1/1000.`:'';
-    cam.innerHTML=(p.changed?(I.keep?`<b>Keeping 1/1000 at f/4</b><p>Recommended was ${nm}. ${why2}</p>`:`<b>Camera change: ${nm}</b><p>${why2} Tick "Keep 1/1000 at f/4" to stay on the baseline.</p>`):'')+(p.evc!=='0'?`<p><strong>Exposure ${p.evc} EV.</strong> ${p.evc.startsWith('-')?'Bright sun: keeps light fines and concrete from blowing out.':'Dim light: lifts shadows a little.'}</p>`:'');}
+    const nm=`1/${p.rsh}`;
+    let why2=p.rsh<1000?`Too dark for 1/1000 under ISO ${I.isoCap} (about ISO ${n0(p.base)}). Propeller's winter setting: 1/${p.rsh} lets in ${p.rsh===800?'25%':'twice as'} more light, bringing ISO to about ${n0(p.base*p.rsh/1000)}. Speed drops automatically to keep photos sharp.`:p.rsh>1000?`Bright enough for 1/${p.rsh} at ISO 400 or less. Same sharpness at up to ${n0(p.blurLim*gsd(p.hRef)*p.rsh/12*M)} mph instead of ${n0(p.blurLim*gsd(p.hRef)*1000/12*M)} mph, so ${p.lid?'sharper colors':'shorter flights'} with no accuracy cost.`:'';
+    cam.innerHTML=(p.changed?(I.keep?`<b>Keeping 1/1000</b><p>Recommended was ${nm}. ${why2}</p>`:`<b>Shutter change: ${nm}</b><p>${why2} Tick "Keep 1/1000" to stay on the baseline.</p>`):'')+(p.evc!=='0'?`<p><strong>Exposure ${p.evc} EV.</strong> ${p.evc.startsWith('-')?'Bright sun: keeps light fines and concrete from blowing out.':'Dim light: lifts shadows a little.'}</p>`:'');}
   else cam.hidden=true;
   const isoBad=!p.lid&&p.iso>+I.isoCap;
   $('kf').innerHTML=[
     [`${p.v} mph`,'Speed',`top allowed ${p.vmax} mph`,''],
     [`${n0(p.hRef)} ft`,'Height',I.tf?'terrain follow on':'constant height',''],
     [I.corr?`${p.r.n} lines`:`${p.side}%${p.cross?' + X':''}`,I.corr?'Flight lines':'Side overlap',p.cross?'cross-hatch added':`forward ${p.fwd}%`,''],
-    [`1/${p.sh} f/${p.ap===4?'4':'2.8'}`,'Camera',`ISO about ${n0(Math.max(100,p.iso))}`,isoBad?'bad':p.iso>400?'amb':'ok'],
+    [`1/${p.sh}`,'Shutter (S mode)',`ISO about ${n0(Math.max(100,p.iso))}`,isoBad?'bad':p.iso>400?'amb':'ok'],
     [tm(p.time),'Flight time',`${p.short?'short of':'meets'} ${I.minT} min · ${p.sets} battery set${p.sets>1?'s':''}`,p.short?'bad':'ok'],
     p.lid?[`${n0(p.dens)}`,'Points per ft²',`minimum ${I.target}`,p.dens<I.target?'bad':'']:[`${p.blur.toFixed(2)} px`,'Photo blur',`target ${p.blurLim} px`,p.blur>p.blurLim+.01?'bad':'ok']
   ].map(a=>`<div><b class="${a[3]}">${a[0]}</b><span>${a[1]}</span><small>${a[2]}</small></div>`).join('');
