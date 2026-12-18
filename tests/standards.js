@@ -30,7 +30,7 @@ const out=await p.evaluate(N=>{const {plan,mk}=window.__fsp;
      fail('Photo speed never beats 1 photo per second at the planned forward overlap',q.v*1.4667<=q.r.al+tol,x+` → ${q.v} mph, photos every ${q.r.al.toFixed(1)} ft`);
      fail('Photo blur stays at or under the limit',q.blur<=q.blurLim+0.02||q.v<=6,x+` → ${q.blur.toFixed(2)} px vs ${q.blurLim} at ${q.v} mph`);
      fail('Shutter stays 1/500 to 1/2000 (L3 mechanical max 1/2000 at f/2.8–f/11; Propeller winter low 1/500)',q.sh>=500&&q.sh<=2000,x+` → 1/${q.sh}`);
-     fail('ISO is estimated at f/4 (S mode: the camera picks aperture; f/2.0 would cap the shutter at 1/1500)',q.ap===4,x+` → f/${q.ap}`);
+     fail('ISO is estimated at f/2.8 (what the L3 holds in S mode, from the Dec 17 photos)',q.ap===2.8,x+` → f/${q.ap}`);
      fail('Faster than 1/1000 only when ISO stays at or under 400',!(q.sh>1000)||q.iso<=400.5,x+` → 1/${q.sh} at ISO ${Math.round(q.iso)}`);
      fail('ISO over the limit always carries a red warning',q.iso<=+ov.isoCap*1.001||q.w.some(w=>w[0]==='r'),x+` → ISO ${Math.round(q.iso)} cap ${ov.isoCap}`)}
     else{

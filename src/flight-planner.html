@@ -1,5 +1,5 @@
 <title>Flight Settings Planner</title>
-<meta name="claude:search" content="An all-season accuracy planner for drone topo surveys with a DJI Matrice 400 and Zenmuse L3. Pick the site type and size, the time, sky, wind and ground, add optional lux and wind meter readings, and it recommends photogrammetry or lidar, height, speed, overlap and camera changes from the f/4 1/1000 baseline, with FlightHub 2 settings and an accuracy grade. Shows a live site cross-section in US units. Also called a mission planner or flight settings calculator.">
+<meta name="claude:search" content="An all-season accuracy planner for drone topo surveys with a DJI Matrice 400 and Zenmuse L3. Pick the site type and size, the time, sky, wind and ground, add optional lux and wind meter readings, and it recommends photogrammetry or lidar, height, speed, overlap and camera changes from the 1/1000 baseline, with FlightHub 2 settings and an accuracy grade. Shows a live site cross-section in US units. Also called a mission planner or flight settings calculator.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
@@ -399,7 +399,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
     <h2 style="margin-top:22px">Conditions check</h2>
     <ul class="warn" id="warn"></ul>
     <p class="foot" id="p107" hidden></p>
-    <details class="foot2"><summary>How the planner works</summary><p>The camera flies in S mode (shutter priority, AE unlocked), as Propeller recommends: the crew sets the shutter and the camera picks aperture and ISO, with no ISO cap. Baseline shutter is 1/1000. Light comes from your lux reading if entered (ISO at 1/1000, estimated at f/4, ≈ 4,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky, calibrated to NPA readings. A faster shutter is recommended when ISO stays at 400 or less; when 1/1000 would pass your ISO limit, 1/800 and then 1/500, with the speed slowed to keep photos sharp. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
+    <details class="foot2"><summary>How the planner works</summary><p>The camera flies in S mode (shutter priority, AE unlocked), as Propeller recommends: the crew sets the shutter and the camera picks aperture and ISO, with no ISO cap. Baseline shutter is 1/1000. Light comes from your lux reading if entered (ISO at 1/1000, estimated at f/2.8, the aperture the L3 picks in S mode, ≈ 2,000,000 ÷ lux), otherwise from sun angle for Nampa plus the sky, calibrated to NPA readings. A faster shutter is recommended when ISO stays at 400 or less; when 1/1000 would pass your ISO limit, 1/800 and then 1/500, with the speed slowed to keep photos sharp. Wind at flight height comes from the drone's reading if entered; otherwise Kestrel readings (head height, about 6 ft) and METAR wind (33 ft) are scaled up with the standard wind-profile rule (height ratio to the 1/7 power): about ×1.65 and ×1.29 at 200 ft. Height is fixed by the tier; speed is the fastest allowed by photo blur, Propeller's lidar guidance and wind; short flights add overlap, then a cross-hatch (or extra lines on corridors), before slowing down. The grade is a planning estimate; Propeller's checkpoint report is the real measure.</p></details>
   </section>
 </main>
 
@@ -493,7 +493,8 @@ function sunDay(day){const pts=[],[y,mo,dd]=day.split('-').map(Number);for(let m
   const mx=pts.reduce((a,b)=>b[1]>a[1]?b:a),thr=Math.min(25,mx[1]-3),win=pts.filter(p=>p[1]>=thr),set=pts.filter(p=>p[1]>=-0.83);
   return {max:mx[1],noon:mx[0],from:win[0]&&win[0][0],to:win.length&&win[win.length-1][0],set:set.length&&set[set.length-1][0]}}
 // EV (ISO 100) of the light on the ground, by sun height. Calibrated Dec 18 to NPA field readings: winter midday sun (about 20° up)
-// metered about 10,000 lux and the camera matched it (overcast went to ISO 3200 at 1/2000, f/4: about 2,500 lux, 2 stops under).
+// metered about 10,000 lux and the camera matched it (overcast went to ISO 1600 to 3200 at 1/2000, f/2.8: 2 to 3 stops under). Dec 17 photos: the L3 in S mode
+// holds f/2.8 (ISO 130 to 650 at 1/1250, noon sun) and opens to f/2.2 only once ISO tops out at 3200, so ISO is estimated at f/2.8.
 // The old table assumed about 45,000 lux there, which put crews on 1/2000. High summer sun is lowered 1 stop pending summer readings.
 const evSun=el=>{const t=[[-6,2],[-1,5],[0,7],[5,9.7],[10,10.9],[20,12],[30,13],[45,14.1]];if(el<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(el<=t[i][0]){const[a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*(el-a)/(c-a)}return 14.1};
 const SKY={clear:0,thin:1,partly:0.5,over:2,heavy:3,smoke:1.5};
@@ -511,13 +512,13 @@ function plan(I,md){
   else{ev=evSun(el)-SKY[I.sky]+(I.snow?0.7:0);lsrc=`sun ${el.toFixed(0)}° up and ${$('sky').selectedOptions[0].text.toLowerCase()}`}
   const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
   const cap=+I.isoCap;
-  let rsh=1000,rap=4;for(const s of [2000,1600,1250,1000]){if(isoAt(s,4)<=400){rsh=s;break}}
+  let rsh=1000,rap=2.8;for(const s of [2000,1600,1250,1000]){if(isoAt(s,2.8)<=400){rsh=s;break}}
   // S mode (Propeller): the crew sets only the shutter; the camera picks aperture and ISO, and nothing caps ISO. Too dark for 1/1000
   // under the ISO limit: slow the shutter to 1/800, then 1/500 (Propeller's winter setting), and the speed drops to keep photos sharp.
-  if(rsh===1000&&isoAt(1000,4)>cap)rsh=isoAt(800,4)<=cap?800:500;
-  const changed=rsh!==1000||rap!==4,sh=I.keep?1000:rsh,ap=I.keep?4:rap,iso=isoAt(sh,ap),base=isoAt(1000,4);
+  if(rsh===1000&&isoAt(1000,2.8)>cap)rsh=isoAt(800,2.8)<=cap?800:500;
+  const changed=rsh!==1000,sh=I.keep?1000:rsh,ap=2.8,iso=isoAt(sh,ap),base=isoAt(1000,2.8);
   const evc=(ev>=14&&['clear','thin'].includes(I.sky))?'-0.3 to -0.7':ev<12?'0 to +0.3':'0';
-  steps.push(`Light from ${lsrc}: 1/1000 needs about ISO ${n0(Math.max(100,base))} (estimated at f/4; in S mode the camera may open up and use less).${changed?` Best shutter is 1/${rsh}${I.keep?', but you chose to keep 1/1000':''}.`:' The baseline is the right setting.'}`);
+  steps.push(`Light from ${lsrc}: 1/1000 needs about ISO ${n0(Math.max(100,base))} (estimated at f/2.8, the aperture the L3 holds in S mode).${changed?` Best shutter is 1/${rsh}${I.keep?', but you chose to keep 1/1000':''}.`:' The baseline is the right setting.'}`);
   // wind
   const kf=hf(I.hAbove,6),dsrc=I.dWind!=null||I.dGust!=null,ksrc=I.gWind!=null||I.gGust!=null,bS=I.met&&I.met.ok&&I.wind===I.met.wind?'METAR':I.wxToday?'wind boxes':'default light wind, nothing reported today';
   const mR=I.gust>I.wind&&I.wind>0?I.gust/I.wind:1.5,kR=I.gWind>0&&I.gGust!=null?I.gGust/I.gWind:null;
