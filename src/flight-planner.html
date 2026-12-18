@@ -784,10 +784,12 @@ function bestSlot(fl){const ok=fl.filter(x=>x.fg<6);if(!ok.length)return null;co
 // the unbroken run of takeoff times around b that stay grade g or better
 function runAt(fl,b,g){if(!b||b.fg>g)return null;let i=fl.indexOf(b),j=i;while(i>0&&fl[i-1].fg<=g)i--;while(j<fl.length-1&&fl[j+1].fg<=g)j++;return [fl[i],fl[j]]}
 function showWhen(I,md,p){const box=$('when');
-  const luxNow=I.lux!=null;if(md==='lidar')p=plan(I,'photo');
+  const luxNow=I.lux!=null,lid=md==='lidar',mdn=lid?'lidar':'photo'; // times the method being flown, the same way Pre-flight does
   const sd=sunDay(I.day||today());if(!sd.set||!sd.from){box.hidden=true;return}
   const [y,mo,dd]=(I.day||today()).split('-').map(Number),start=new Date(y,mo-1,dd,7,0),end=new Date(y,mo-1,dd,18,0);
-  const FP=fcPlan&&fcPlan.day===I.day?fcPlan:null,dur=flightDur(p),fl=slots(I,'photo',FP,dur,FP&&I.day===today()?Date.now():0),best=bestSlot(fl);
+  const FP=fcPlan&&fcPlan.day===I.day?fcPlan:null,cut=FP&&I.day===today()?Date.now():0,dur=flightDur(p),fl=slots(I,md,FP,dur,cut),best=bestSlot(fl);
+  // lidar: one line on whether photos would work instead (saves lidar credits)
+  let alt='';if(lid){const pp=plan(I,'photo'),pd=flightDur(pp),pf=slots(I,'photo',FP,pd,cut),pb=bestSlot(pf);if(pb&&pb.fg<=3){const pw=runAt(pf,pb,pb.fg);alt=`<p style="font-size:13.5px;margin:6px 0 0"><b>Photos instead?</b> A ${tm(pd)} photo flight would grade ${['','Survey grade','Excellent','Good'][pb.fg]} taking off between ${clk(pw[0].t)} and ${clk(pw[1].t)}, and saves the lidar credits.</p>`}}
   const [ch,cm]=(I.time||'11:00').split(':').map(Number),cur=new Date(y,mo-1,dd,ch,cm);
   let ci=fl.findIndex(x=>x.t>=cur);if(ci<0)ci=fl.length-1;const mine=fl[ci];
   const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'];
@@ -797,8 +799,8 @@ function showWhen(I,md,p){const box=$('when');
   const bw=best?win(best.fg):null,inWin=bw&&cur>=bw[0].t&&cur<=bw[1].t;
   const durTxt=tm(dur);
   let head;
-  if(!best)head=`<b>No good photo window today</b><p>Light never holds for a ${durTxt} photo flight at these settings. Fly lidar.</p>`;
-  else if(better)head=`<b>${inWin?'Your start works, but':'Move your start:'} best start ${clk(best.t)}</b><p>This flight runs about ${durTxt} with battery swaps. Starting at ${clk(cur)} it grades ${G[mine.fg]} from takeoff to landing; starting at ${clk(best.t)} it grades ${G[best.fg]} (±${best.facc.toFixed(3)} ft). <strong>To stay ${G[best.fg]} the whole flight, take off between ${clk(bw[0].t)} and ${clk(bw[1].t)}.</strong>${md==='lidar'&&best.fg<=3?' Flying then lets you use photogrammetry and save the lidar credits.':''}</p><button class="use" id="useBest">Use ${clk(best.t)}</button> <button class="use" id="useEarly" style="background:var(--bg);color:var(--co);border:1px solid var(--co)">Earliest: ${clk(bw[0].t)}</button>`;
+  if(!best)head=`<b>No good ${mdn} window today</b><p>${lid?`Weather or light never holds for a ${durTxt} lidar flight. Pick another day in Pre-flight.`:`Light never holds for a ${durTxt} photo flight at these settings. Fly lidar.`}</p>`;
+  else if(better)head=`<b>${inWin?'Your start works, but':'Move your start:'} best start ${clk(best.t)}</b><p>This flight runs about ${durTxt} with battery swaps. Starting at ${clk(cur)} it grades ${G[mine.fg]} from takeoff to landing; starting at ${clk(best.t)} it grades ${G[best.fg]} (±${best.facc.toFixed(3)} ft). <strong>To stay ${G[best.fg]} the whole flight, take off between ${clk(bw[0].t)} and ${clk(bw[1].t)}.</strong></p><button class="use" id="useBest">Use ${clk(best.t)}</button> <button class="use" id="useEarly" style="background:var(--bg);color:var(--co);border:1px solid var(--co)">Earliest: ${clk(bw[0].t)}</button>`;
   else head=`<b>${mine.fg<=3?'Good start':'Best start today'}: ${clk(cur)}</b><p>This flight runs about ${durTxt} with battery swaps and stays ${G[mine.fg]} from takeoff to landing. Take off by ${clk(bw[1].t)} to keep it that way.</p>`;
   // start windows for each grade worth flying
   let prevW='';const rows=[1,2,3,4].filter(g=>g<=3||(best&&best.fg===4)).map(g=>{const w=win(g);if(!w)return '';const k=w[0].s+w[1].s;if(k===prevW)return '';prevW=k;return `<tr><td>${G[g]}${g>1?' or better':''}</td><td>${clk(w[0].t)} – ${clk(w[1].t)}</td></tr>`}).join('');
@@ -806,7 +808,7 @@ function showWhen(I,md,p){const box=$('when');
   box.innerHTML=head+(rows?`<table style="margin:4px 0 2px;font-size:13.5px"><thead><tr><th>Whole flight stays</th><th>Take off between</th></tr></thead><tbody>${rows}</tbody></table>`:'')+
     `<div class="tlw"><div class="tl">${fl.map(x=>`<i class="g${x.fg}" title="Take off ${clk(x.t)}: ${G[x.fg]} for the whole flight"></i>`).join('')}</div>`+
     `<span class="tlm" style="left:${pos(cur)}%;top:-17px;color:var(--ink)">You</span>`+(better?`<span class="tlm" style="left:${pos(best.t)}%;top:-17px;color:var(--amb)">Best</span>`:'')+
-    `</div><div class="tlax"><span>7 AM</span><span>Noon</span><span>6 PM</span></div><p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Color = whole-flight grade if you take off at that time (about ${durTxt} with swaps), ${FP?`using the ${FP.area} forecast hour by hour (from Pre-flight). No-go hours count as Do not fly; a rain chance of 30% or more or fog caps an hour at Fair. Your planned window is ${FP.win}.`:"assuming today's sky, wind and ground hold."}${luxNow?' Your lux reading counts only for right now; other times use sun angle and sky.':''}${md==='lidar'?' Shown for a photo flight, so you can see when photos would work instead of lidar.':''}</p>`;
+    `</div><div class="tlax"><span>7 AM</span><span>Noon</span><span>6 PM</span></div><p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Color = whole-flight grade if you take off at that time (about ${durTxt} with swaps), ${FP?`using the ${FP.area} forecast hour by hour (from Pre-flight). No-go hours count as Do not fly; a rain chance of 30% or more or fog caps an hour at Fair. Your planned window is ${FP.win}.`:"assuming today's sky, wind and ground hold."}${luxNow?' Your lux reading counts only for right now; other times use sun angle and sky.':''}</p>`+alt;
   if($('useBest'))$('useBest').onclick=()=>{$('time').value=best.s;render()};
   if($('useEarly'))$('useEarly').onclick=()=>{$('time').value=bw[0].s;render()}}
 function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
@@ -978,7 +980,7 @@ function dayPlan(d,j,md,gr=gnd()){const I={...j.I,day:d.k,gWind:null,gGust:null,
   return {best,rng,others,dur,fl,lv:best?gl(best.fg):2}}
 // an hour's own grade from the field model (worst 15-min start in it), so the squares and the hour table match the day's grade;
 // hours outside the 7 AM–6 PM planning span, and past hours, keep the weather call.
-const hGr=(d,h)=>{if(h.past||!d.P)return null;const q=d.P.fl.filter(x=>{const t=x.t.getTime();return t>=h.t&&t<h.t+HR});return q.length?Math.max(...q.map(x=>x.g)):null};
+const hGr=(d,h)=>{if(h.past||!d.P)return null;const now=Date.now(),q=d.P.fl.filter(x=>{const t=x.t.getTime();return t>=h.t&&t<h.t+HR&&t>=now});return q.length?Math.max(...q.map(x=>x.g)):null};
 const hLv=(d,h)=>{const g=hGr(d,h);return g==null?h.lv:gl(g)},hName=(d,h)=>{const g=hGr(d,h);return g==null?LV[h.lv]:G7[g]};
 // how the weather changes through the day (light left out: it's the same every day and shows in the strip).
 // Says what the weather is (windy, cold, rain chance) rather than "marginal": the field model already allows for most of
@@ -1031,7 +1033,7 @@ function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)
   fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,...fpOf(d,md)};
   $('day').value=d.k;$('time').value=b.s;
   $('wind').value=Math.max(...fh.map(h=>h.wm));$('gust').value=Math.max(...fh.map(h=>h.gm));$('temp').value=Math.round(Math.min(...fh.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
-  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('frost').checked=fh.some(h=>hourWx(h).frost);$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
+  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('frost').checked=fh.some(h=>hourWx(h).frost);$('metar').value='';wxToday=true;mode=md; // the field tab flies the method Pre-flight planned, so both windows match
   $('mStat').textContent=`Filled from the ${nm} forecast for ${b.t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, takeoff ${sclk(b.t)}: highest wind and gusts during the flight, lowest temperature. Get the METAR and Kestrel readings on site.`;
   view='field';render2();render();window.scrollTo({top:0})}
 async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
