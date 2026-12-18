@@ -1,0 +1,27 @@
+// Field readings re-plan the camera and speed, the controller ISO reading sets the light, and the change alert says so.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({timezoneId:'America/Boise'});const p=await c.newPage();const errs=[],fails=[];p.on('pageerror',e=>errs.push(e.message));
+await p.clock.install({time:new Date('2026-12-18T13:30:00-07:00')});
+let raw='KMAN 182015Z AUTO 00000KT 10SM CLR 03/M05 A3002';
+await p.route('https://api.weather.gov/**',r=>r.fulfill({status:200,contentType:'application/geo+json',body:JSON.stringify({properties:{rawMessage:raw,timestamp:new Date(Date.now()-10*60e3).toISOString()}})}));
+await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.click('#vField');await p.waitForTimeout(300);
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails.push(m)};
+const kf=async()=>p.$$eval('#kf b',a=>a.map(x=>x.textContent));const note=async()=>p.$eval('#chgNote',e=>e.hidden?'':e.innerText);
+ok(!(await note()),'no alert when the page opens');
+await p.click('#getMetar');await p.waitForTimeout(500);let k=await kf();
+ok(k[3]==='1/1250'&&k[0]==='30.5 mph','clear METAR: 1/1250 at 30.5 mph ('+k[3]+', '+k[0]+')');
+ok(/METAR changed the plan: shutter 1\/800 → 1\/1250, speed 21\.5 mph → 30\.5 mph/.test(await note()),'METAR alert names the shutter and speed change');
+await p.click('#chgOk');ok(!(await note()),'OK clears the alert');
+await p.fill('#cIso','640');await p.fill('#cSh','1000');await p.waitForTimeout(200);k=await kf();
+ok(k[3]==='1/1000','controller ISO 640 at 1/1000 keeps 1/1000 ('+k[3]+')');
+ok(/controller reading changed the plan: shutter 1\/1250 → 1\/1000/.test(await note()),'controller alert');
+ok(await p.$eval('#steps',e=>/the controller \(ISO 640 at 1\/1000, f\/2.8/.test(e.textContent)),'how-it-was-worked-out names the controller reading');
+await p.fill('#cIso','3200');await p.fill('#cSh','2000');await p.waitForTimeout(200);k=await kf();
+ok(k[3]==='1/500','controller ISO 3200 at 1/2000 (the Dec 17 case) drops to 1/500 ('+k[3]+')');
+await p.fill('#lux','40000');await p.waitForTimeout(200);k=await kf();
+ok(k[3]==='1/500','controller reading beats the lux meter ('+k[3]+')');
+await p.click('#chgOk');await p.fill('#cIso','');await p.waitForTimeout(200);k=await kf();
+ok(k[3]==='1/2000'||k[3]==='1/1250','without the controller ISO the lux reading is used again ('+k[3]+')');
+await p.click('#chgOk').catch(()=>{});
+const before=await kf();await p.fill('#acres','40');await p.waitForTimeout(200);ok(!(await note()),'site changes (not readings) raise no alert');
+console.log(errs.join('\n')||'no errors');await b.close();process.exitCode=fails.length||errs.length?1:0})();

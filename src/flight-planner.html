@@ -293,6 +293,7 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
 <div class="sbar pad" id="sbar" aria-live="polite"><div class="in"></div></div>
 <main class="pad">
   <section class="fa">
+    <div class="cam" id="chgNote" role="status" hidden></div>
     <div class="rec" id="rec"></div>
     <div class="verdict" id="verdict"></div>
     <div class="when" id="when" hidden></div>
@@ -369,6 +370,9 @@ details.foot2 summary{cursor:pointer;font-weight:600;color:var(--co)}
       <h2><i>4</i>Light and temperature<small>optional</small></h2>
       <p class="hint">Readings here replace the sun and forecast estimates.</p>
       <div class="grp">
+        <div><label for="cIso">Controller ISO</label><input type="number" id="cIso" min="50" step="10" placeholder="e.g. 400"></div>
+        <div><label for="cSh">Controller shutter 1/</label><input type="number" id="cSh" min="100" step="50" placeholder="e.g. 1000"></div>
+        <div class="full hint">Best light reading: hover at flight height and copy the ISO and Shutter from the camera bar at the top right of Pilot 2. It beats the lux meter and the sky.</div>
         <div class="full"><label for="lux">Lux meter, pointed straight up</label><input type="number" id="lux" min="0" step="500" placeholder="e.g. 12000"></div>
         <div class="full"><label for="gTemp">Ground temp (°F)</label><input type="number" id="gTemp" step="1" placeholder="Kestrel"></div>
       </div>
@@ -443,18 +447,21 @@ const LAT=43.54,LON=-116.56,R=Math.PI/180,K=2*Math.tan(40*R),RG=2.70,M=1/1.4667;
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
 const nowT=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(Math.floor(d.getMinutes()/5)*5)}`};
-const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
-const F=Object.keys(D),TXT=['stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','gWind','gGust','gTemp','route','cang'];
+const D={tsto:0,gTemp:'',dWind:'',dGust:'',metar:'',surfImp:false,res:'6k',stn:'KMAN',kUnit:'mph',mgn:5,mgAuto:true,tfm:'auto',keepAng:false,cang:'',lside:'',shape:'2',terrain:'flat',acres:150,clen:5000,cwid:120,relief:10,relief2:20,day:today(),time:'11:00',sky:'over',wind:6,gust:13,temp:35,wdir:'',frost:false,snow:false,wet:false,dust:false,precip:false,lux:'',cIso:'',cSh:'',gWind:'',gGust:'',keep:false,tier:'prod',hAbove:200,minT:12,isoCap:'800',batt:38,target:20,route:'',veg:'bare',prop:true};
+const F=Object.keys(D),TXT=['stn','kUnit','res','tfm','metar','lside','shape','terrain','day','time','sky','wdir','tier','isoCap','veg'],OPT=['dWind','dGust','lux','cIso','cSh','gWind','gGust','gTemp','route','cang'];
 const $=id=>document.getElementById(id);
 let mode='auto';
 function setVals(o){F.forEach(k=>{const e=$(k);if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]})}
 let saved={};try{saved=JSON.parse(localStorage.getItem('fsp4')||'{}')||{}}catch(e){}
 const fresh=saved._day!==today(),WX={sky:D.sky,wind:D.wind,gust:D.gust,temp:D.temp,wdir:D.wdir,precip:false,frost:false,snow:false,wet:false,dust:false,time:D.time};let wxToday=!fresh&&!!saved._wx;
-setVals({...D,...saved,...(fresh?WX:{}),day:D.day,lux:'',gWind:'',gGust:'',dWind:'',dGust:'',gTemp:'',metar:''});if(saved._mode)mode=saved._mode;
+setVals({...D,...saved,...(fresh?WX:{}),day:D.day,lux:'',cIso:'',cSh:'',gWind:'',gGust:'',dWind:'',dGust:'',gTemp:'',metar:''});if(saved._mode)mode=saved._mode;
 if(!$('terrain').value)$('terrain').value='flat';
 function read(){const o={};F.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:TXT.includes(k)?e.value:OPT.includes(k)?(e.value===''?null:+e.value):(+e.value||0)});
   o.hAbove=Math.max(30,o.hAbove);o.target=Math.max(1,o.target);o.minT=Math.max(1,o.minT);
   if(o.kUnit==='kt')['gWind','gGust','dWind','dGust'].forEach(k=>{if(o[k]!=null)o[k]*=1.15078});
+  // Controller reading (S mode): the camera's own ISO at a known shutter gives the light at flight height. It holds f/2.8 and
+  // opens to about f/2.2 once ISO tops out at 3200 (Dec 17 photos). Turned into lux so everything that uses a lux reading uses it.
+  o.ctl=null;if(o.cIso>0&&o.cSh>0){const ap=o.cIso>=3200?2.2:2.8;o.ctl={iso:o.cIso,sh:o.cSh,ap};o.lux=2.5*2**(Math.log2(ap*ap*o.cSh)-Math.log2(o.cIso/100))}
   o.wxToday=wxToday;o.met=parseMetar(o.metar,o.hAbove);if(o.gTemp!=null)o.temp=o.gTemp;
   o.corr=o.terrain==='corridor';if(o.corr)o.relief=o.relief2;
   return derive(o)}
@@ -508,7 +515,7 @@ function plan(I,md){
   const when=new Date(y,mo-1,dd,hh,mi),el=sunEl(when),sd=sunDay(I.day||today());
   // light
   let ev,lsrc;
-  if(I.lux>0){ev=Math.log2(I.lux/2.5);lsrc=`your lux reading (${n0(I.lux)})`}
+  if(I.lux>0){ev=Math.log2(I.lux/2.5);lsrc=I.ctl?`the controller (ISO ${n0(I.ctl.iso)} at 1/${I.ctl.sh}, f/${I.ctl.ap}: about ${n0(I.lux)} lux${I.ctl.iso>=3200?'; ISO 3200 is the camera\'s top, so it may be darker still':''})`:`your lux reading (${n0(I.lux)})`}
   else{ev=evSun(el)-SKY[I.sky]+(I.snow?0.7:0);lsrc=`sun ${el.toFixed(0)}° up and ${$('sky').selectedOptions[0].text.toLowerCase()}`}
   const isoAt=(sh,ap)=>100*2**(Math.log2(ap*ap*sh)-ev);
   const cap=+I.isoCap;
@@ -878,8 +885,22 @@ function render(){
   $('tbl').innerHTML='<thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody>'+rows(p,I).map(r=>`<tr class="${r[2]?'chg':''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</tbody>';
   $('warn').innerHTML=p.w.map(a=>`<li class="${a[0]}">${a[1]}</li>`).join('');
   $('p107').hidden=p.hFloor<=400;$('p107').textContent=`Note: the lowest ground is ${n0(p.hFloor)} ft below the drone, above the FAA Part 107 400 ft AGL limit.`;
-  draw();
+  draw();chgCheck(p,md);
 }
+// Change alert: when a new reading (METAR, weather boxes, lux, controller, Kestrel, drone) changes the method, shutter or speed,
+// say so until the crew taps OK, so the controller and the FlightHub 2 route get updated too.
+let chgSrc=null,chgLast=null,chgFrom=null,chgBy=[];
+function chgCheck(p,md){const now={md,sh:p.sh,sp:$('kf').querySelector('b')?$('kf').querySelector('b').textContent:''},n=$('chgNote');
+  const diff=(a,b)=>a&&(a.md!==b.md||a.sh!==b.sh||a.sp!==b.sp);
+  if(chgSrc&&diff(chgLast,now)){if(n.hidden||!chgFrom){chgFrom={...chgLast};chgBy=[]}if(!chgBy.includes(chgSrc))chgBy.push(chgSrc);const f=chgFrom,parts=[];
+    if(f.md!==now.md)parts.push(`method ${f.md==='photo'?'photogrammetry':'lidar'} → ${now.md==='photo'?'photogrammetry':'lidar'}`);
+    if(f.sh!==now.sh)parts.push(`shutter 1/${f.sh} → 1/${now.sh}`);
+    if(f.sp!==now.sp)parts.push(`speed ${f.sp} → ${now.sp}`);
+    if(parts.length){n.innerHTML=`<b>New ${chgBy.length>1?chgBy.slice(0,-1).join(', ')+' and '+chgBy.at(-1):chgBy[0]} changed the plan:</b> ${parts.join(', ')}. Set the new shutter on the controller and update the FlightHub 2 route before launch. <button type="button" class="mbtn" id="chgOk" style="min-height:32px;margin-left:6px">OK</button>`;n.hidden=false;$('chgOk').onclick=()=>{n.hidden=true;chgFrom=null;chgBy=[]}}
+    else{n.hidden=true;chgFrom=null;chgBy=[]}}
+  chgLast=now;chgSrc=null}
+{const SRC={metar:'METAR',sky:'weather boxes',wind:'weather boxes',gust:'weather boxes',temp:'weather boxes',wdir:'weather boxes',precip:'weather boxes',lux:'lux reading',cIso:'controller reading',cSh:'controller reading',gWind:'Kestrel reading',gGust:'Kestrel reading',gTemp:'Kestrel reading',dWind:'drone reading',dGust:'drone reading'};
+  Object.keys(SRC).forEach(k=>$(k).addEventListener('input',()=>{chgSrc=SRC[k]},true))}
 const RD={flat:10,rolling:40,mountain:150,pit:100,piles:40,corridor:10};
 $('metar').addEventListener('input',()=>{const m=parseMetar($('metar').value,Math.max(30,+$('hAbove').value||200));if(m&&m.ok){
   if(m.sky)$('sky').value=m.sky;if(m.wind!=null){$('wind').value=m.wind;$('gust').value=m.gust!=null?m.gust:m.wind}
