@@ -14,7 +14,7 @@ const S=[
  ['L Flat 150ac, wind 18 g24 from W',{acres:150,wind:18,gust:24,wdir:'W',lside:'0'},'photo'],
  ['M Heavy brush 150ac, lidar',{wind:6,gust:13,wdir:'',veg:'heavy'},'lidar'],
 ];
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:900}});
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:900},timezoneId:'America/Boise'}); // crew time: scenario times are Idaho local
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+require('path').resolve(__dirname,'../src/flight-planner.html'));await p.click('#vField');await p.waitForTimeout(500);
 const set=async(id,v)=>{await p.$eval('#'+id,(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input'))},String(v))};
