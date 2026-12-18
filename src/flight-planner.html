@@ -818,7 +818,7 @@ function showImp(I,md,p){const box=$('imp');if(!tgt||!box)return;
     box.innerHTML=`<h3>What it takes to reach ${GN[tgt]}<button id="impX">Close</button></h3>`+(res.length?`<ol>${res.map(li).join('')}</ol>`:`<p style="margin:0 0 6px">${GN[tgt]} isn't reachable with the changes you can make today.</p>`+(best&&best.q.acc<p.acc-0.001?`<p style="margin:0 0 4px">Closest you can get:</p><ol>${li(best)}</ol>`:''));
     const list=res.length?res:best?[best]:[];box.querySelectorAll('.ap').forEach((b,i)=>b.onclick=()=>{list[i].set.forEach(x=>x.ap());tgt=null;render()})}
   if($('impX'))$('impX').onclick=()=>{tgt=null;render()}}
-const cur=()=>mode==='auto'?recMode:mode;
+const planMd=()=>mode==='auto'&&fcPlan&&fcPlan.md&&fcPlan.day===$('day').value?fcPlan.md:null,cur=()=>planMd()||(mode==='auto'?recMode:mode);
 window.fspPlanMode=()=>({mode,used:cur()}); // read by Send feedback
 function render(){
   const I=read();
@@ -832,7 +832,7 @@ function render(){
   const usePhoto=ph.grade<=3||ph.grade<=ld.grade;recMode=usePhoto?'photo':'lidar';
   const why=ph.w.filter(x=>x[0]==='r').map(x=>x[1].split(/[.:]/)[0].toLowerCase());
   const md=cur(),p=md==='photo'?ph:ld;$('kOut').textContent=(p.wsrc?`Using your field readings${I.kUnit==='kt'?' (converted from knots)':''}: `:'No field readings: ')+p.wtxt;Object.assign(I,{tf:p.I.tf,depth:p.I.depth});$('tsWrap').hidden=!!I.tf;
-  $('rec').innerHTML=`<div><b>${mode==='auto'?'Fly ':'Recommended: '}${usePhoto?'photogrammetry':'lidar'}</b><span>${usePhoto?(ph.grade<=3?'Conditions support photos and processing is unlimited. Save the lidar credits.':'Photos are marginal, but lidar wouldn\'t do better. Fly photos and watch the checkpoint report.'):`Photos won't hold accuracy right now${why.length?' ('+why.join('; ')+')':''}. Worth the lidar credits.`}</span></div>`+(mode!=='auto'&&recMode!==mode?`<button id="recBtn">Switch to ${usePhoto?'photogrammetry':'lidar'}</button>`:'');
+  $('rec').innerHTML=planMd()?`<div><b>Fly ${planMd()==='photo'?'photogrammetry':'lidar'}</b><span>The method Pre-flight planned for ${fcPlan.win}.${(planMd()==='photo')!==usePhoto?` Right now Auto would pick ${usePhoto?'photogrammetry':'lidar'}; typing your own weather or pulling a METAR switches to Auto's pick.`:''}</span></div>`:`<div><b>${mode==='auto'?'Fly ':'Recommended: '}${usePhoto?'photogrammetry':'lidar'}</b><span>${usePhoto?(ph.grade<=3?'Conditions support photos and processing is unlimited. Save the lidar credits.':'Photos are marginal, but lidar wouldn\'t do better. Fly photos and watch the checkpoint report.'):`Photos won't hold accuracy right now${why.length?' ('+why.join('; ')+')':''}. Worth the lidar credits.`}</span></div>`+(mode!=='auto'&&recMode!==mode?`<button id="recBtn">Switch to ${usePhoto?'photogrammetry':'lidar'}</button>`:'');
   if($('recBtn'))$('recBtn').onclick=()=>{mode='auto';render()};
   const G=['','Survey grade','Excellent','Good','Fair','Poor','Do not fly'],GR=['','≤ 0.045 ft','≤ 0.07 ft','≤ 0.10 ft','≤ 0.14 ft','> 0.14 ft','stop'];
   const scale=`<div class="scale">${G.slice(1).map((g,i)=>`<i role="button" tabindex="0" data-g="${i+1}" title="What it takes to reach ${g}" class="t${i+1}${p.grade===i+1?' on':''}${tgt===i+1?' sel':''}">${g}<small>${GR[i+1]}</small></i>`).join('')}</div><div class="imp" id="imp" ${tgt?'':'hidden'}></div>`;
@@ -921,7 +921,7 @@ $('pArea').value=AREAS[pre.area]?pre.area:'nampa';$('pNeed').value=pre.need;$('p
 const gnd=()=>(document.querySelector('input[name=pGround]:checked')||{}).value||'dry';
 document.querySelectorAll('input[name=pGround]').forEach(r=>r.checked=r.value===(['dry','frost','wet','snow'].includes(pre.ground)?pre.ground:'dry'));
 const savePre=()=>{const g=gnd();pre={area:$('pArea').value,need:$('pNeed').value,setup:$('pSetup').value,md:$('pMd').value,ground:g,gAt:g===pre.ground&&pre.gAt?pre.gAt:today()};try{localStorage.setItem('fspPre',JSON.stringify(pre))}catch(e){}};
-const pmd=()=>$('pMd').value==='auto'?cur():$('pMd').value;
+const pmd=()=>$('pMd').value==='auto'?(mode==='auto'?recMode:mode):$('pMd').value; // Auto's own pick, not a Pre-flight plan in use
 const dkey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const hr12=t=>{const h=new Date(t).getHours();return (h%12||12)+(h<12?' AM':' PM')};
 const span=(a,b)=>`${hr12(a)}–${hr12(b)}`,wspan=w=>span(w[0].t,w[w.length-1].t+HR);
@@ -1030,10 +1030,10 @@ function render2(){
   $('pTbl').innerHTML='<thead><tr><th>Time</th><th>Call</th><th>Wind</th><th>Gust</th><th>From</th><th>Temp</th><th>Rain</th><th>Sky</th><th>Why</th></tr></thead><tbody>'+d.hrs.map(h=>{const dir=h.w<1?'Calm':cmp(h.d),sky=[skyTxt(h.sky),wxTxt(h.wx)].filter(Boolean).join(', '),why=h.past?'Past':h.why.map(x=>x[1]).join('; ')||'Clear to fly';
     return `<tr class="${h.past?'past':''}${hi.has(h.t)?' inw':''}"><td class="tm">${hr12(h.t)}</td><td class="cl"><span class="wc ${['ok','fence','no'][hLv(d,h)]}">${hName(d,h)}</span></td><td class="x">${h.wm}</td><td class="x">${h.gm}</td><td class="x">${dir}</td><td class="x">${n0(h.T)} °F</td><td class="x">${n0(h.pop||0)}%</td><td class="x">${sky}</td><td class="why">${why}</td><td class="sum">${h.wm} g${h.gm} mph ${dir==='Calm'?'calm':dir} · ${n0(h.T)} °F · rain ${n0(h.pop||0)}%${sky?' · '+sky:''}</td></tr>`}).join('')+'</tbody>'}
 function usePlan(b,rg,nm,md,d,dur){const fh=inFlight(d,b,dur),pk=fh.reduce((a,h)=>h.wm>a.wm?h:a),w=hourWx(fh[0]);
-  fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,...fpOf(d,md)};
+  fcPlan={day:d.k,area:nm,win:`take off ${srng(rg)}`,md,...fpOf(d,md)}; // md: Auto flies Pre-flight's method while this plan is in use
   $('day').value=d.k;$('time').value=b.s;
   $('wind').value=Math.max(...fh.map(h=>h.wm));$('gust').value=Math.max(...fh.map(h=>h.gm));$('temp').value=Math.round(Math.min(...fh.map(h=>h.T)));$('wdir').value=pk.w<1?'':cmp(pk.d);
-  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('frost').checked=fh.some(h=>hourWx(h).frost);$('metar').value='';wxToday=true;mode=md; // the field tab flies the method Pre-flight planned, so both windows match
+  $('sky').value=w.sky;$('precip').checked=fh.some(h=>(h.pop||0)>=60);$('snow').checked=gnd()==='snow';$('wet').checked=gnd()==='wet';$('frost').checked=fh.some(h=>hourWx(h).frost);$('metar').value='';wxToday=true;if($('pMd').value!=='auto')mode=md;
   $('mStat').textContent=`Filled from the ${nm} forecast for ${b.t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}, takeoff ${sclk(b.t)}: highest wind and gusts during the flight, lowest temperature. Get the METAR and Kestrel readings on site.`;
   view='field';render2();render();window.scrollTo({top:0})}
 async function getFc(){if(busy)return;const key=$('pArea').value,[nm,la,lo]=AREAS[key],b=$('pGet');busy=true;b.disabled=true;b.textContent='Getting…';$('pStat').textContent='';
